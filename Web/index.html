@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="CipherShield — A powerful cybersecurity toolkit with 7+ security tools: Password Analyzer & Generator, Cipher Tool, Hash Generator, Network Info, Steganography, Encoder/Decoder, and Diff Tool. 100% client-side." />
+  <title>CipherShield — Cybersecurity Toolkit</title>
+  <link rel="stylesheet" href="CSS/style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════ HEADER ════════════════════════════ -->
+<header>
+  <div class="header-badge">
+    <span class="dot"></span>
+    CipherShield — Cybersecurity Toolkit
+  </div>
+  <h1>🛡️ CipherShield</h1>
+  <p>Seven powerful security tools — all in one sleek dashboard. Built for learning, exploration, and real-world use.</p>
+  <div class="header-stats">
+    <div class="stat"><span class="stat-number">7</span><span class="stat-label">Security Tools</span></div>
+    <div class="stat"><span class="stat-number">4</span><span class="stat-label">Hash Algorithms</span></div>
+    <div class="stat"><span class="stat-number">2</span><span class="stat-label">Cipher Types</span></div>
+    <div class="stat"><span class="stat-number">100%</span><span class="stat-label">Client-Side</span></div>
+  </div>
+</header>
+
+<div class="wrapper">
+
+  <!-- ════ NAVIGATION TABS ════════════════════════════════ -->
+  <nav class="nav-tabs" role="tablist" aria-label="Cybersecurity Tools">
+    <button class="tab-btn active" data-tab="panel-password" id="tab-password" role="tab">
+      <span class="tab-icon">🔐</span> Password
+    </button>
+    <button class="tab-btn" data-tab="panel-cipher" id="tab-cipher" role="tab">
+      <span class="tab-icon">🔒</span> Cipher
+    </button>
+    <button class="tab-btn" data-tab="panel-hash" id="tab-hash" role="tab">
+      <span class="tab-icon">#️⃣</span> Hash
+    </button>
+    <button class="tab-btn" data-tab="panel-network" id="tab-network" role="tab">
+      <span class="tab-icon">🌐</span> Network
+    </button>
+    <button class="tab-btn" data-tab="panel-stego" id="tab-stego" role="tab">
+      <span class="tab-icon">🤫</span> Steganography
+    </button>
+    <button class="tab-btn" data-tab="panel-encoder" id="tab-encoder" role="tab">
+      <span class="tab-icon">🔄</span> Encoder
+    </button>
+    <button class="tab-btn" data-tab="panel-diff" id="tab-diff" role="tab">
+      <span class="tab-icon">📝</span> Diff Tool
+    </button>
+  </nav>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!--  PANEL 1 — PASSWORD STRENGTH CHECKER & GENERATOR   -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <section class="tool-panel active" id="panel-password" role="tabpanel">
+
+    <!-- Strength Checker Card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon cyan">🔐</div>
+        <div>
+          <div class="card-title">Password Strength Analyzer</div>
+          <div class="card-desc">Real-time entropy calculation, pattern detection & personalized suggestions</div>
+        </div>
+      </div>
+
+      <div class="form-group password-grader-container" id="password-grader-container">
+        <label for="pwd-input" style="text-align:center; font-size:1.1rem; color:var(--text-primary); margin-bottom:15px;">🏁 Challenge: Type a 100% Strength Password!</label>
+        <div style="display:flex; gap:10px; align-items:stretch; width: 100%;">
+          <input type="password" id="pwd-input" class="giant-input" placeholder="Start typing..." autocomplete="off" />
+          <button class="btn btn-secondary giant-btn" id="pwd-toggle">👁️</button>
+        </div>
+      </div>
+
+      <!-- Strength Meter -->
+      <div class="strength-meter">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span style="font-size:0.8rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.08em;">Strength</span>
+          <span class="strength-label" id="strength-label" style="font-size:0.9rem;">—</span>
+        </div>
+        <div class="strength-bar-container">
+          <div class="strength-bar" id="strength-bar"></div>
+        </div>
+        <div class="entropy-display" id="entropy-val">Enter a password to analyze…</div>
+      </div>
+
+      <!-- Checks Grid -->
+      <div class="strength-details" id="checks-grid"></div>
+
+      <!-- Suggestions -->
+      <ul class="suggestions-list" id="suggestions-list"></ul>
+    </div>
+
+    <!-- Password Generator Card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon green">🔑</div>
+        <div>
+          <div class="card-title">Password Generator</div>
+          <div class="card-desc">Generate cryptographically secure passwords with custom constraints</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Password Length</label>
+        <div class="range-group">
+          <input type="range" id="gen-length" min="4" max="64" value="16" />
+          <span class="range-value" id="gen-length-val">16</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Character Types</label>
+        <div class="checkbox-row">
+          <label class="checkbox-option">
+            <input type="checkbox" id="gen-upper" checked /> Uppercase (A-Z)
+          </label>
+          <label class="checkbox-option">
+            <input type="checkbox" id="gen-lower" checked /> Lowercase (a-z)
+          </label>
+          <label class="checkbox-option">
+            <input type="checkbox" id="gen-digits" checked /> Numbers (0-9)
+          </label>
+          <label class="checkbox-option">
+            <input type="checkbox" id="gen-symbols" checked /> Symbols (!@#$%)
+          </label>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="gen-btn" style="width:100%; justify-content:center; margin-bottom:16px;">⚡ Generate Password</button>
+
+      <div class="gen-output" id="gen-output">Click Generate to create a password…</div>
+
+      <div style="display:flex; gap:10px; margin-top:14px;">
+        <button class="btn btn-secondary" id="gen-copy" style="flex:1; justify-content:center;">📋 Copy</button>
+        <button class="btn btn-secondary" id="gen-refresh" style="flex:1; justify-content:center;">🔄 Regenerate</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!--  PANEL 2 — CIPHER TOOL                             -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <section class="tool-panel" id="panel-cipher" role="tabpanel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon green">🔒</div>
+        <div>
+          <div class="card-title">Cipher Tool</div>
+          <div class="card-desc">Caesar & Vigenère cipher — encrypt, decrypt, or brute-force</div>
+        </div>
+      </div>
+
+      <div class="split-pane">
+        <div class="split-left">
+          <!-- Cipher Type -->
+          <div class="form-group">
+            <label>Cipher Type</label>
+            <div class="radio-row">
+              <label class="radio-option">
+                <input type="radio" name="cipher-type" value="caesar" checked id="cipher-type-caesar" /> Caesar
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="cipher-type" value="vigenere" id="cipher-type-vigenere" /> Vigenère
+              </label>
+            </div>
+          </div>
+
+          <!-- Mode -->
+          <div class="form-group">
+            <label>Mode</label>
+            <div class="radio-row">
+              <label class="radio-option">
+                <input type="radio" name="cipher-mode" value="encrypt" checked id="cipher-mode-encrypt" /> Encrypt
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="cipher-mode" value="decrypt" id="cipher-mode-decrypt" /> Decrypt
+              </label>
+            </div>
+          </div>
+
+          <!-- Shift (Caesar) -->
+          <div class="form-group" id="shift-group">
+            <label for="cipher-shift">Shift Value (1–25)</label>
+            <input type="number" id="cipher-shift" value="3" min="1" max="25" />
+          </div>
+
+          <!-- Key (Vigenère) -->
+          <div class="form-group" id="key-group" style="display:none;">
+            <label for="cipher-key">Keyword</label>
+            <input type="text" id="cipher-key" placeholder="Enter keyword (letters only)…" />
+          </div>
+
+          <!-- Text -->
+          <div class="form-group">
+            <label for="cipher-text">Text</label>
+            <textarea id="cipher-text" placeholder="Type here... (results encrypt in real-time!)" style="min-height: 120px;"></textarea>
+          </div>
+          
+          <div class="btn-group" id="cipher-btn-group">
+            <button class="btn btn-primary" id="cipher-run-btn" style="display:none;">⚡ Run</button>
+            <button class="btn btn-secondary" id="cipher-brute-btn" style="width:100%">🔍 Brute Force All Shifts</button>
+          </div>
+        </div>
+        
+        <div class="split-right">
+          <label>Real-Time Output</label>
+          <div class="output-box split-output" id="cipher-output">Result will appear here…</div>
+          <button class="btn btn-primary" id="cipher-copy" style="margin-top:16px; width:100%; justify-content:center;">📋 Copy Result</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!--  PANEL 3 — HASH GENERATOR                          -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <section class="tool-panel" id="panel-hash" role="tabpanel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon purple">#️⃣</div>
+        <div>
+          <div class="card-title">Hash Generator</div>
+          <div class="card-desc">Generate MD5, SHA-1, SHA-256 & SHA-512 hashes instantly</div>
+        </div>
+      </div>
+
+      <div class="split-pane">
+        <div class="split-left">
+          <div class="form-group">
+            <label for="hash-input">Text to Hash</label>
+            <textarea id="hash-input" placeholder="Start typing to generate cryptographic hashes in real-time..." style="min-height: 250px;"></textarea>
+          </div>
+          <button class="btn btn-primary" id="hash-run-btn" style="display:none;">🔢 Generate All Hashes</button>
+        </div>
+        <div class="split-right">
+          <label>Real-Time Hashes</label>
+          <table class="hash-table" style="margin-top:0;">
+            <thead>
+              <tr>
+                <th>Algorithm</th>
+                <th>Hash Value</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="hash-table-body">
+              <tr><td colspan="3" style="padding:16px 14px; color:var(--text-secondary);">Start typing to compute.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compare Hashes -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon purple">🔍</div>
+        <div>
+          <div class="card-title">Compare Hashes</div>
+          <div class="card-desc">Verify if two hash values are identical</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="hash-compare-a">Hash A</label>
+        <input type="text" id="hash-compare-a" placeholder="Paste first hash…" />
+      </div>
+      <div class="form-group">
+        <label for="hash-compare-b">Hash B</label>
+        <input type="text" id="hash-compare-b" placeholder="Paste second hash…" />
+      </div>
+      <button class="btn btn-primary" id="hash-compare-btn" onclick="
+        const a = document.getElementById('hash-compare-a').value.trim().toLowerCase();
+        const b = document.getElementById('hash-compare-b').value.trim().toLowerCase();
+        const out = document.getElementById('hash-compare-output');
+        if (!a || !b) { out.textContent='⚠️ Enter both hashes.'; out.className='output-box error'; return; }
+        const match = a === b;
+        out.textContent = match ? '✅ MATCH — Hashes are identical. Data is the same.' : '❌ NO MATCH — Hashes differ. Data has changed.';
+        out.className = 'output-box ' + (match ? 'info' : 'error');
+      ">🔎 Compare</button>
+      <div class="output-box" id="hash-compare-output" style="margin-top:16px;">Comparison result will appear here…</div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!--  PANEL 4 — NETWORK INFO                            -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <section class="tool-panel" id="panel-network" role="tabpanel">
+
+    <!-- DNS Lookup -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon cyan">🌐</div>
+        <div>
+          <div class="card-title">DNS Lookup</div>
+          <div class="card-desc">Resolve domain names to IP addresses using Google DNS-over-HTTPS</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="net-domain">Domain Name</label>
+        <input type="text" id="net-domain" placeholder="e.g. google.com, github.com, openai.com" />
+      </div>
+      <button class="btn btn-primary" id="net-resolve-btn">🔍 Resolve Domain</button>
+      <div class="output-box info" id="net-output" style="margin-top:16px;">Enter a domain and click Resolve.</div>
+      <div class="net-result-grid" id="net-result-grid" style="margin-top:0;"></div>
+    </div>
+
+    <!-- CIDR Calculator -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon orange">📡</div>
+        <div>
+          <div class="card-title">Subnet / CIDR Calculator</div>
+          <div class="card-desc">Break down any CIDR into network, broadcast, host range and more</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="net-cidr">CIDR Notation</label>
+        <input type="text" id="net-cidr" placeholder="e.g. 192.168.1.0/24 or 10.0.0.0/8" />
+      </div>
+      <button class="btn btn-primary" id="net-cidr-btn">📐 Calculate Subnet</button>
+      <div class="output-box" id="net-cidr-output" style="margin-top:16px;">Enter CIDR and click Calculate.</div>
+      <div class="net-result-grid" id="net-cidr-grid" style="margin-top:0;"></div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!--  PANEL 5 — STEGANOGRAPHY                           -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <section class="tool-panel" id="panel-stego" role="tabpanel">
+
+    <!-- Encode -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon orange">🤫</div>
+        <div>
+          <div class="card-title">Hide a Secret Message</div>
+          <div class="card-desc">Embed an invisible message into plain text using zero-width Unicode characters</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="stego-cover">Cover Text (innocent-looking message)</label>
+        <textarea id="stego-cover" placeholder="Type a single line, or paste a massive paragraph here. The secret will be hidden inside invisibly."></textarea>
+      </div>
+      <div class="form-group">
+        <label for="stego-secret">Secret Message to Hide</label>
+        <input type="text" id="stego-secret" placeholder="Your hidden message here…" autocomplete="off" style="font-size: 1.1rem; padding: 16px;" />
+      </div>
+      <div class="btn-group" style="justify-content: center; margin-top: 24px;">
+        <button class="btn btn-primary" id="stego-encode-btn" style="padding: 16px 40px; font-size: 1.1rem;">✨ Perform Magic (Hide Message)</button>
+      </div>
+      <div class="stego-magic-box">
+        <div class="output-box" id="stego-output" style="margin-top:24px;">Status will appear here…</div>
+      </div>
+      <div class="form-group" style="margin-top:16px;">
+        <label>Steganographic Output (copy this text)</label>
+        <div style="display:flex; gap:10px; align-items:flex-start;">
+          <textarea id="stego-result" class="magic-textarea" style="flex:1;" placeholder="The magic text will appear here…" readonly></textarea>
+          <button class="btn btn-secondary" id="stego-copy" style="flex-shrink:0;">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Decode -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon purple">🔓</div>
+        <div>
+          <div class="card-title">Reveal Hidden Message</div>
+          <div class="card-desc">Paste any steganographic text to extract the hidden message</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="stego-decode-input">Steganographic Text</label>
+        <textarea id="stego-decode-input" placeholder="Paste text that may contain a hidden message…"></textarea>
+      </div>
+      <button class="btn btn-primary" id="stego-decode-btn">🔍 Reveal Secret</button>
+      <div class="output-box" id="stego-decode-output" style="margin-top:16px;">Decoded message will appear here…</div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!--  PANEL 6 — ENCODER / DECODER                       -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <section class="tool-panel" id="panel-encoder" role="tabpanel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon yellow">🔄</div>
+        <div>
+          <div class="card-title">Encoder / Decoder</div>
+          <div class="card-desc">Encode & decode text using Base64 or URL encoding — instantly in your browser</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Encoding Type</label>
+        <div class="radio-row">
+          <label class="radio-option">
+            <input type="radio" name="enc-type" value="base64" checked id="enc-type-base64" /> Base64
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="enc-type" value="url" id="enc-type-url" /> URL Encoding
+          </label>
+        </div>
+      </div>
+
+      <div class="split-pane">
+        <div class="split-left">
+          <div class="form-group">
+            <label for="enc-input">Input Text</label>
+            <textarea id="enc-input" placeholder="Paste or type text here…" style="min-height:200px;"></textarea>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" id="enc-encode-btn" style="flex:1; justify-content:center;">🔒 Encode</button>
+            <button class="btn btn-secondary" id="enc-decode-btn" style="flex:1; justify-content:center;">🔓 Decode</button>
+          </div>
+        </div>
+        <div class="split-right">
+          <label>Output</label>
+          <div class="output-box split-output" id="enc-output" style="min-height:200px;">Result will appear here…</div>
+          <button class="btn btn-primary" id="enc-copy" style="margin-top:16px; width:100%; justify-content:center;">📋 Copy Result</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!--  PANEL 7 — DIFF TOOL                               -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <section class="tool-panel" id="panel-diff" role="tabpanel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon red">📝</div>
+        <div>
+          <div class="card-title">Text Diff Tool</div>
+          <div class="card-desc">Compare two blocks of text side-by-side and spot every difference instantly</div>
+        </div>
+      </div>
+
+      <div class="split-pane">
+        <div class="split-left">
+          <div class="form-group">
+            <label for="diff-input-a">Original Text</label>
+            <textarea id="diff-input-a" placeholder="Paste original text here…" style="min-height:250px;"></textarea>
+          </div>
+        </div>
+        <div class="split-right">
+          <div class="form-group">
+            <label for="diff-input-b">Modified Text</label>
+            <textarea id="diff-input-b" placeholder="Paste modified text here…" style="min-height:250px;"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="diff-run-btn" style="width:100%; justify-content:center; margin-top:16px;">🔍 Compare Texts</button>
+
+      <div class="diff-stats" id="diff-stats" style="display:none;">
+        <span class="stat-add" id="diff-add-count"></span>
+        <span class="stat-remove" id="diff-remove-count"></span>
+        <span class="stat-same" id="diff-same-count"></span>
+      </div>
+
+      <div class="diff-output" id="diff-output" style="display:none;"></div>
+    </div>
+  </section>
+
+</div><!-- /wrapper -->
+
+<!-- ════════════════════ FOOTER ═══════════════════════════ -->
+<footer>
+  <p>🛡️ <span>CipherShield</span> &nbsp;|&nbsp; Built by Sumedh Desai &nbsp;|&nbsp; All processing is 100% client-side — no data leaves your browser.</p>
+</footer>
+
+<script src="JS/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cybersecurity Toolkit: Technology Stack Review</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #34495e;
+            margin-top: 30px;
+        }
+        ul {
+            margin-bottom: 20px;
+        }
+        li {
+            margin-bottom: 8px;
+        }
+        code {
+            background-color: #f4f4f4;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-family: Consolas, monospace;
+            color: #e74c3c;
+        }
+        strong {
+            color: #2c3e50;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Cybersecurity Toolkit: Technology Stack Review</h1>
+    
+    <p>This document provides an overview of the technologies and architecture used in the Cybersecurity Toolkit project. The project is split into two main components: a set of standalone <strong>Python scripts</strong> and a <strong>Web-based interactive dashboard</strong>.</p>
+
+    <h2>1. Web Technologies (Frontend)</h2>
+    <p>The web interface (located in the <code>Web/</code> folder) provides a sleek, single-page dashboard with a tabbed interface. It is built entirely using standard client-side web technologies, meaning there is no heavy framework (like React or Angular) or backend server required. All processing happens locally in the browser.</p>
+    
+    <ul>
+        <li><strong>HTML5 (<code>index.html</code>)</strong>: Used for structuring the dashboard. It uses modern semantic HTML elements (<code>&lt;section&gt;</code>, <code>&lt;nav&gt;</code>, <code>&lt;header&gt;</code>) and accessibility attributes (<code>role="tabpanel"</code>, <code>aria-label</code>).</li>
+        <li><strong>Vanilla CSS3 (<code>CSS/style.css</code>)</strong>: Handles the styling, layout, and visual aesthetics. It uses CSS Variables (Custom Properties) for consistent theming and modern layout techniques like Flexbox or CSS Grid to achieve the responsive design.</li>
+        <li><strong>Vanilla JavaScript (<code>JS/main.js</code>)</strong>: Powers all the interactivity and client-side logic. It handles the tab switching and implements the core logic for the five web tools:
+            <ul>
+                <li><strong>Password Strength Analyzer:</strong> Real-time entropy calculation and pattern detection.</li>
+                <li><strong>Cipher Tool:</strong> Encryption and decryption (Caesar &amp; Vigenère).</li>
+                <li><strong>Hash Generator:</strong> Client-side generation of MD5, SHA-1, SHA-256, and SHA-512 hashes.</li>
+                <li><strong>Network Info:</strong> DNS lookups (via a public DoH API like Google's) and CIDR calculations.</li>
+                <li><strong>Steganography:</strong> Encoding and decoding hidden messages within text (using zero-width Unicode characters).</li>
+            </ul>
+        </li>
+    </ul>
+
+    <h2>2. Backend / Command-Line Technologies (Python)</h2>
+    <p>The backend scripts (located in the <code>Python Scripts/</code> folder) mirror the functionality of the web tools but are built to be run as standalone command-line utilities.</p>
+    
+    <ul>
+        <li><strong>Python 3 (<code>*.py</code>)</strong>: The primary programming language used for the scripts. It relies heavily on Python's robust standard library for cryptography and networking tasks.
+            <ul>
+                <li><strong><code>password_checker.py</code></strong>: Analyzes password complexity, likely using regex for pattern matching and math for entropy calculation.</li>
+                <li><strong><code>cipher_tool.py</code></strong>: Implements classical encryption algorithms (Caesar and Vigenère ciphers).</li>
+                <li><strong><code>hash_generator.py</code></strong>: Uses Python's built-in <code>hashlib</code> library to generate cryptographic hashes like MD5, SHA-1, SHA-256, etc.</li>
+                <li><strong><code>network_info.py</code></strong>: Interacts with network protocols. It uses the <code>socket</code> module for DNS resolution and the <code>ipaddress</code> module for CIDR math and subnet calculations.</li>
+                <li><strong><code>steganography.py</code></strong>: Implements text-based steganography, potentially manipulating strings at the binary or Unicode level to hide messages.</li>
+            </ul>
+        </li>
+    </ul>
+
+    <h2>Summary</h2>
+    <ul>
+        <li><strong>Web Stack:</strong> HTML5, CSS3, Vanilla JavaScript (100% Client-Side).</li>
+        <li><strong>Scripting Stack:</strong> Python 3 (CLI utilities).</li>
+        <li><strong>Core Focus:</strong> Cryptography, hashing, network analysis, and data hiding.</li>
+    </ul>
+
+</body>
+</html>

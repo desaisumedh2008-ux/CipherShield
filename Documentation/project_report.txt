@@ -1,0 +1,260 @@
+================================================================================
+  SUMEDH'S PERSONAL CYBERSECURITY PROJECT
+  Project Report — Minor Project (Python Programming, Semester 2)
+================================================================================
+
+STUDENT NAME  : Sumedh Desai
+SUBJECT       : Python Programming (Sem 2)
+PROJECT TITLE : Cybersecurity Toolkit
+DATE          : June 2026
+
+================================================================================
+  DECLARATION & CERTIFICATE OF ORIGINALITY
+================================================================================
+
+STUDENT DECLARATION:
+I, Sumedh Desai, hereby declare that the minor project titled "Cybersecurity 
+Toolkit" is an original piece of work completed by me for the Python 
+Programming (Semester 2) course. All code, documentation, and implementation 
+details have been authored by me, except where references are explicitly cited.
+
+Date: June 2026                                         Signature: _____________
+
+
+ACADEMIC CERTIFICATE:
+This is to certify that the project work entitled "Cybersecurity Toolkit" 
+is a bona fide record of the work carried out by Sumedh Desai under supervision 
+in partial fulfillment of the requirements for the Semester 2 Python 
+Programming examination.
+
+Course Coordinator / Supervisor:                         Date: _________________
+
+
+================================================================================
+  LEGAL DISCLAIMER & LICENSING
+================================================================================
+
+This software is developed solely for educational, academic, and learning 
+purposes in the field of cybersecurity. It demonstrates common security tools, 
+algorithms, and network methodologies.
+
+1. PERMITTED USE: This toolkit should only be used to analyze, encrypt, hash,
+   and test networks/passwords owned by the operator, or with explicit written
+   authorization from the systems' owner.
+2. LIMITATION OF LIABILITY: The author (Sumedh Desai) shall not be held liable
+   for any misuse, damage, data loss, or illegal actions resulting from the
+   running or modification of these scripts.
+3. LICENSE: This project is licensed under the MIT License (see LICENSE file).
+
+================================================================================
+
+1. INTRODUCTION
+================================================================================
+
+Cybersecurity is one of the fastest-growing fields in computer science.
+With increasing threats like data breaches, phishing, ransomware, and social
+engineering, understanding the basics of information security is essential for
+every programmer.
+
+This project is a hands-on Cybersecurity Toolkit that implements five core
+security concepts:
+  1. Password Strength Analysis
+  2. Classical Cipher Encryption
+  3. Cryptographic Hashing
+  4. Network Information & Analysis
+  5. Text Steganography
+
+The toolkit includes both Python command-line scripts and a web-based
+interactive dashboard.
+
+================================================================================
+2. OBJECTIVES
+================================================================================
+
+  - Understand and implement password security best practices
+  - Demonstrate classical encryption algorithms (Caesar, Vigenère)
+  - Learn how cryptographic hash functions work (MD5, SHA-256, etc.)
+  - Explore basic network concepts (DNS, CIDR, sockets)
+  - Understand information hiding using steganography
+  - Organize a Python project with proper folder structure
+  - Build a web front-end to make tools accessible
+
+================================================================================
+3. TOOLS AND THEIR DESCRIPTIONS
+================================================================================
+
+TOOL 1: PASSWORD STRENGTH CHECKER (password_checker.py)
+--------------------------------------------------------
+Password security is one of the most common vulnerabilities in real-world
+systems. Weak passwords account for over 80% of hacking-related breaches.
+
+This tool analyzes passwords using:
+  - Shannon Entropy (bits): Measures the unpredictability of the password.
+    Formula: Entropy = L * log2(N)
+    where L = password length, N = size of character pool
+
+  - Character Variety Scoring:
+    * Lowercase letters  → pool of 26
+    * Uppercase letters  → pool of 26
+    * Digits             → pool of 10
+    * Special symbols    → pool of 32
+
+  - Pattern Detection: Checks for sequential patterns (abc, 123, qwerty)
+    and repeated characters (aaa, 111)
+
+  - Common Password Detection: Checks against a list of the most commonly
+    used passwords
+
+  - Score: 0–10 with labels: Very Weak, Weak, Moderate, Strong, Very Strong
+
+  - Suggestions: Personalized advice to make the password stronger
+
+-----------------------------------------------------------------------
+
+TOOL 2: CIPHER TOOL (cipher_tool.py)
+--------------------------------------
+Classical ciphers were the foundation of cryptography before modern computers.
+Though insecure by today's standards, they teach the core idea of substitution.
+
+  Caesar Cipher:
+    - Named after Julius Caesar who used it in his private letters
+    - Each letter is shifted by a fixed number (key)
+    - Example: "HELLO" with shift 3 → "KHOOR"
+    - Very easy to brute-force (only 25 possible keys)
+
+  Vigenère Cipher:
+    - A stronger version using a keyword instead of a single shift
+    - Each letter's shift is determined by the corresponding key letter
+    - Example: "HELLO" with key "KEY" → each letter shifts by K, E, Y
+    - Much harder to crack than Caesar due to polyalphabetic nature
+
+  Brute Force Caesar:
+    - Tries all 25 possible shifts and shows all results
+    - Demonstrates why Caesar cipher is weak
+
+-----------------------------------------------------------------------
+
+TOOL 3: HASH GENERATOR (hash_generator.py)
+--------------------------------------------
+Hash functions are one-way mathematical functions that convert any input
+into a fixed-size digest. They are used in:
+  - Password storage (storing hash, not plaintext)
+  - File integrity verification (checksums)
+  - Digital signatures and certificates
+
+  MD5    : 128-bit hash. Fast but cryptographically broken.
+           Still used for checksums.
+
+  SHA-1  : 160-bit hash. Also deprecated for security, still used in
+           legacy systems.
+
+  SHA-256: 256-bit hash. Part of SHA-2 family. Widely used and secure.
+           Used in Bitcoin, TLS, Git commits.
+
+  SHA-512: 512-bit hash. Stronger variant of SHA-2. More resistant to
+           collision attacks.
+
+  Key Properties:
+    * Deterministic: same input → always same output
+    * One-way: cannot reverse a hash to get original data
+    * Avalanche effect: tiny input change → completely different hash
+    * Collision resistance: near-impossible for two inputs to share a hash
+
+-----------------------------------------------------------------------
+
+TOOL 4: NETWORK INFO TOOL (network_info.py)
+--------------------------------------------
+Networking is fundamental to cybersecurity — most attacks happen over
+networks. This tool demonstrates:
+
+  DNS Resolution:
+    - DNS (Domain Name System) translates human-readable domain names
+      (like google.com) into IP addresses (like 142.250.185.14)
+    - Uses Python's socket.getaddrinfo()
+
+  Reverse DNS:
+    - Given an IP address, finds the associated hostname
+    - Uses socket.gethostbyaddr()
+
+  Local IP Detection:
+    - Identifies the machine's own IP on the local network
+
+  Port Checker:
+    - TCP port scanning: checks if a specific port is "open" or "closed"
+    - Uses TCP connect (not SYN scan, which requires root)
+
+  CIDR / Subnet Calculator:
+    - CIDR (Classless Inter-Domain Routing) defines network ranges
+    - Example: 192.168.1.0/24 means 256 addresses, 254 usable hosts
+    - Calculates: Network, Broadcast, Subnet Mask, Host Range
+
+-----------------------------------------------------------------------
+
+TOOL 5: TEXT STEGANOGRAPHY (steganography.py)
+-----------------------------------------------
+Steganography is the practice of hiding information within other data,
+unlike cryptography which makes data unreadable. Here, a message is
+hidden inside plain text using invisible Unicode characters.
+
+  Technique: Zero-Width Characters
+    - Zero-Width Space (U+200B)      → represents binary 0
+    - Zero-Width Non-Joiner (U+200C) → represents binary 1
+    - Zero-Width Joiner (U+200D)     → used as start/end marker
+
+  Process:
+    1. Convert each character of the secret to 8-bit binary
+    2. Map each binary digit to a zero-width character
+    3. Insert the invisible string after the first word of cover text
+    4. To decode: extract zero-width chars, rebuild binary, convert to text
+
+  The resulting text looks completely normal to human readers but carries
+  a hidden payload that can be extracted programmatically.
+
+================================================================================
+4. FOLDER STRUCTURE AND ORGANIZATION
+================================================================================
+
+Files are organized by type:
+
+  Python Scripts/     → All .py source code files
+  Web/                → HTML, CSS (in CSS/), JavaScript (in JS/)
+  Documentation/      → README.md and this project report
+  Data/               → Sample data files (.txt)
+
+================================================================================
+5. HOW TO RUN
+================================================================================
+
+  Python Scripts:
+    python "Python Scripts/password_checker.py"
+    python "Python Scripts/cipher_tool.py"
+    python "Python Scripts/hash_generator.py"
+    python "Python Scripts/network_info.py"
+    python "Python Scripts/steganography.py"
+
+  Requirements: Python 3.8+, no external packages needed.
+
+  Web Dashboard:
+    Open Web/index.html in any modern browser.
+    All tools work 100% client-side.
+
+================================================================================
+6. CONCLUSION
+================================================================================
+
+This project successfully demonstrates five key areas of cybersecurity
+through practical, working implementations. Each tool teaches a real concept
+used by security professionals:
+
+  * Password Checkers → used in user registration systems
+  * Ciphers          → basis of all modern cryptography
+  * Hash Functions   → used in blockchain, authentication, integrity checks
+  * Network Tools    → used in penetration testing and network analysis
+  * Steganography    → used in digital watermarking and covert communication
+
+The project is fully functional, well-organized, and includes both a
+command-line interface (Python) and a web dashboard (HTML/CSS/JS).
+
+================================================================================
+  END OF REPORT
+================================================================================
