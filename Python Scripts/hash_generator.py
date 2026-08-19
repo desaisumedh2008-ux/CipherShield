@@ -8,7 +8,7 @@ Generates cryptographic hashes using:
   - SHA-1
   - SHA-256
   - SHA-512
-Also supports file hashing and hash comparison.
+Also supports file hashing, hash comparison, and hash cracking.
 """
 
 import hashlib
@@ -58,6 +58,78 @@ def compare_hashes(hash1, hash2):
     return hashlib.compare_digest(hash1.lower(), hash2.lower())
 
 
+# ─── Built-in common password list for hash cracking ────────────
+COMMON_PASSWORDS = [
+    "password", "123456", "12345678", "qwerty", "abc123", "monkey",
+    "1234567", "letmein", "trustno1", "dragon", "baseball", "iloveyou",
+    "master", "sunshine", "ashley", "michael", "shadow", "123123",
+    "654321", "superman", "qazwsx", "football", "password1", "password123",
+    "batman", "login", "admin", "princess", "welcome", "solo",
+    "1q2w3e4r", "passw0rd", "starwars", "1234", "12345", "123456789",
+    "1234567890", "000000", "111111", "121212", "666666", "696969",
+    "hello", "charlie", "donald", "loveme", "test", "root",
+    "toor", "pass", "guest", "access", "secret", "god",
+    "qwerty123", "aa123456", "abcd1234", "p@ssw0rd", "P@ssw0rd",
+    "summer", "winter", "spring", "autumn", "january", "february",
+    "computer", "internet", "hacker", "cyber", "security",
+]
+
+
+def detect_hash_type(hash_string):
+    """Guess the hash algorithm based on length."""
+    length = len(hash_string)
+    types = {
+        32: "md5",
+        40: "sha1",
+        64: "sha256",
+        128: "sha512",
+    }
+    return types.get(length)
+
+
+def crack_hash(target_hash, wordlist=None):
+    """Attempt to crack a hash using a wordlist (dictionary attack)."""
+    target_hash = target_hash.strip().lower()
+    algo = detect_hash_type(target_hash)
+    if not algo:
+        return None, None, "Could not detect hash type. Supported: MD5 (32), SHA1 (40), SHA256 (64), SHA512 (128)."
+
+    hash_fn = {
+        "md5":    hashlib.md5,
+        "sha1":   hashlib.sha1,
+        "sha256": hashlib.sha256,
+        "sha512": hashlib.sha512,
+    }[algo]
+
+    # Build word list
+    words = list(COMMON_PASSWORDS)
+    if wordlist and os.path.isfile(wordlist):
+        with open(wordlist, "r", encoding="utf-8", errors="ignore") as f:
+            words.extend(line.strip() for line in f if line.strip())
+
+    # Generate common variations
+    base_words = list(words)
+    for word in base_words:
+        words.append(word.upper())
+        words.append(word.capitalize())
+        words.append(word + "123")
+        words.append(word + "!")
+        words.append(word + "1")
+        for year in ["2020", "2021", "2022", "2023", "2024", "2025"]:
+            words.append(word + year)
+
+    total = len(words)
+    print(f"  ⏳ Trying {total} candidates with {algo.upper()}...")
+
+    for i, word in enumerate(words):
+        if hash_fn(word.encode("utf-8")).hexdigest() == target_hash:
+            return word, algo, None
+        if (i + 1) % 500 == 0:
+            print(f"  ... checked {i + 1}/{total}", end="\r")
+
+    return None, algo, "Not found in wordlist."
+
+
 def print_hashes(hashes, title="Hash Results"):
     print(f"\n  {'=' * 60}")
     print(f"  {title}")
@@ -75,6 +147,7 @@ def display_menu():
     print("  [2] Hash a text string (choose algorithm)")
     print("  [3] Hash a file")
     print("  [4] Compare two hashes")
+    print("  [5] Crack a hash (dictionary attack)")
     print("  [0] Exit")
     print("=" * 50)
 
@@ -122,5 +195,29 @@ if __name__ == "__main__":
             else:
                 print("\n  ❌ Hashes DO NOT match. Data is different.\n")
 
+        elif choice == "5":
+            target = input("  Enter hash to crack: ").strip()
+            if not target:
+                print("  ❌ No hash provided.")
+                continue
+            detected = detect_hash_type(target)
+            if detected:
+                print(f"  🔍 Detected hash type: {detected.upper()} (length: {len(target)})")
+            else:
+                print(f"  ⚠️  Could not detect hash type (length: {len(target)})")
+            wl = input("  Enter wordlist file path (or press Enter for built-in list): ").strip().strip('"')
+            result, algo, error = crack_hash(target, wl if wl else None)
+            if result:
+                print(f"\n  ✅ CRACKED!")
+                print(f"  Algorithm : {algo.upper()}")
+                print(f"  Hash      : {target}")
+                print(f"  Plaintext : {result}")
+                print()
+            elif error:
+                print(f"\n  ❌ {error}")
+                if algo:
+                    print(f"  Algorithm : {algo.upper()}")
+                print(f"  Tip: Try a larger wordlist for better results.\n")
+
         else:
-            print("  ❌ Invalid option. Please choose 0–4.")
+            print("  ❌ Invalid option. Please choose 0–5.")

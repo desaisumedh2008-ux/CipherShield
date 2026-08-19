@@ -25,14 +25,35 @@ function initTabs() {
 
 // ─── Utility: Copy to clipboard ──────────────────────────────
 function copyToClipboard(text, btnEl) {
-  navigator.clipboard.writeText(text).then(() => {
+  const success = () => {
     const orig = btnEl.textContent;
     btnEl.textContent = '✅ Copied!';
     setTimeout(() => (btnEl.textContent = orig), 1800);
-  }).catch(() => {
+  };
+  const fail = () => {
     btnEl.textContent = '❌ Failed';
     setTimeout(() => (btnEl.textContent = '📋 Copy'), 1800);
-  });
+  };
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(success).catch(fail);
+  } else {
+    // Fallback for older browsers or non-secure contexts (like local network HTTP)
+    let textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.style.position = "fixed"; // Avoid scrolling to bottom
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      let successful = document.execCommand('copy');
+      if (successful) success();
+      else fail();
+    } catch (err) {
+      fail();
+    }
+    document.body.removeChild(textArea);
+  }
 }
 
 function escapeHTML(str) {
@@ -486,6 +507,154 @@ function md5(string) {
 }
 
 // ═══════════════════════════════════════════════════════════════
+//  3b. HASH CRACKER
+// ═══════════════════════════════════════════════════════════════
+const CRACK_WORDLIST = [
+  'password','123456','12345678','qwerty','abc123','monkey',
+  '1234567','letmein','trustno1','dragon','baseball','iloveyou',
+  'master','sunshine','ashley','michael','shadow','123123',
+  '654321','superman','qazwsx','football','password1','password123',
+  'batman','login','admin','princess','welcome','solo',
+  '1q2w3e4r','passw0rd','starwars','1234','12345','123456789',
+  '1234567890','000000','111111','121212','666666','696969',
+  'hello','charlie','donald','loveme','test','root',
+  'toor','pass','guest','access','secret','god',
+  'qwerty123','aa123456','abcd1234','p@ssw0rd','P@ssw0rd',
+  'summer','winter','spring','autumn','january','february',
+  'computer','internet','hacker','cyber','security',
+];
+
+function detectHashType(hash) {
+  const len = hash.length;
+  if (len === 32)  return { algo: 'MD5',    subtle: null };
+  if (len === 40)  return { algo: 'SHA-1',  subtle: 'SHA-1' };
+  if (len === 64)  return { algo: 'SHA-256',subtle: 'SHA-256' };
+  if (len === 128) return { algo: 'SHA-512',subtle: 'SHA-512' };
+  return null;
+}
+
+function buildCrackCandidates() {
+  const candidates = [];
+  const years = ['2020','2021','2022','2023','2024','2025'];
+  for (const w of CRACK_WORDLIST) {
+    candidates.push(w);
+    candidates.push(w.toUpperCase());
+    candidates.push(w.charAt(0).toUpperCase() + w.slice(1));
+    candidates.push(w + '123');
+    candidates.push(w + '!');
+    candidates.push(w + '1');
+    for (const y of years) candidates.push(w + y);
+  }
+  return candidates;
+}
+
+async function hashCandidate(word, algo) {
+  if (algo === 'MD5') {
+    return md5(word);
+  }
+  const enc = new TextEncoder();
+  const buf = await crypto.subtle.digest(algo, enc.encode(word));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+function initHashCracker() {
+  const crackInput = document.getElementById('hash-crack-input');
+  const crackBtn   = document.getElementById('hash-crack-btn');
+  const crackOutput= document.getElementById('hash-crack-output');
+  const typeDisplay= document.getElementById('hash-crack-type-display');
+  const detectedEl = document.getElementById('hash-crack-detected');
+  const progressEl = document.getElementById('hash-crack-progress');
+  const barEl      = document.getElementById('hash-crack-bar');
+  const statusEl   = document.getElementById('hash-crack-status');
+
+  if (!crackBtn) return;
+
+  // Auto-detect on input
+  crackInput.addEventListener('input', () => {
+    const val = crackInput.value.trim();
+    if (!val) { typeDisplay.style.display = 'none'; return; }
+    const info = detectHashType(val);
+    if (info) {
+      detectedEl.textContent = `Detected: ${info.algo} (${val.length} chars)`;
+      typeDisplay.style.display = 'block';
+    } else {
+      detectedEl.textContent = `Unknown hash type (${val.length} chars)`;
+      typeDisplay.style.display = 'block';
+    }
+  });
+
+  crackBtn.addEventListener('click', async () => {
+    const target = crackInput.value.trim().toLowerCase();
+    if (!target) { setOutput(crackOutput, '⚠️ Please paste a hash first.', 'error'); return; }
+
+    const info = detectHashType(target);
+    if (!info) {
+      setOutput(crackOutput, '❌ Unsupported hash length. Supported: MD5 (32), SHA-1 (40), SHA-256 (64), SHA-512 (128).', 'error');
+      return;
+    }
+
+    const subtleAlgo = info.subtle || 'MD5';
+    const candidates = buildCrackCandidates();
+    const total = candidates.length;
+
+    crackBtn.disabled = true;
+    crackBtn.textContent = '⏳ Cracking...';
+    progressEl.style.display = 'block';
+    barEl.style.width = '0%';
+    barEl.style.background = 'linear-gradient(90deg, #ff9f4388, #ff9f43)';
+    setOutput(crackOutput, `⏳ Attempting dictionary attack on ${info.algo} hash...\nTrying ${total} candidates...`, 'info');
+
+    let found = null;
+    const BATCH = 50;
+
+    for (let i = 0; i < total; i += BATCH) {
+      const batch = candidates.slice(i, i + BATCH);
+      const results = await Promise.all(batch.map(w => hashCandidate(w, subtleAlgo)));
+
+      for (let j = 0; j < results.length; j++) {
+        if (results[j] === target) {
+          found = batch[j];
+          break;
+        }
+      }
+      if (found) break;
+
+      const progress = Math.min(100, Math.round(((i + BATCH) / total) * 100));
+      barEl.style.width = progress + '%';
+      statusEl.textContent = `Checked ${Math.min(i + BATCH, total)} / ${total} candidates...`;
+
+      // Yield to UI
+      if (i % (BATCH * 4) === 0) await new Promise(r => setTimeout(r, 0));
+    }
+
+    crackBtn.disabled = false;
+    crackBtn.textContent = '🔓 Crack Hash';
+
+    if (found) {
+      barEl.style.width = '100%';
+      barEl.style.background = 'linear-gradient(90deg, #00ff8888, #00ff88)';
+      statusEl.textContent = 'Cracked!';
+      setOutput(crackOutput,
+        `✅ CRACKED!\n\n` +
+        `Algorithm : ${info.algo}\n` +
+        `Hash      : ${target}\n` +
+        `Plaintext : ${found}`, 'info'
+      );
+    } else {
+      barEl.style.width = '100%';
+      barEl.style.background = 'linear-gradient(90deg, #ff475788, #ff4757)';
+      statusEl.textContent = 'Not found.';
+      setOutput(crackOutput,
+        `❌ Hash not cracked.\n\n` +
+        `Algorithm : ${info.algo}\n` +
+        `Tried     : ${total} candidates\n` +
+        `The plaintext was not in the built-in dictionary.`, 'error'
+      );
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
 //  4. NETWORK INFO
 // ═══════════════════════════════════════════════════════════════
 function initNetworkTool() {
@@ -826,6 +995,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initPasswordGenerator();
   initCipherTool();
   initHashGenerator();
+  initHashCracker();
   initNetworkTool();
   initStegoTool();
   initEncoderDecoder();
