@@ -1,0 +1,9 @@
+# CipherShield — Optional Dependencies
+# All core tools run on Python 3.8+ standard library with ZERO dependencies.
+# The libraries below are optional for advanced capabilities:
+
+# Optional: For AES, DES, and RSA encryption in cipher_tool.py
+pycryptodome>=3.20.0
+
+# Optional: For LSB Image Steganography in image_steganography.py
+Pillow>=10.0.0

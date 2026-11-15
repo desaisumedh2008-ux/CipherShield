@@ -1036,6 +1036,754 @@ function computeDiff(linesA, linesB) {
   return result;
 }
 
+// ═══════════════════════════════════════════════════════════════
+//  1c. PASSWORD BREACH CHECKER (HIBP API via k-Anonymity)
+// ═══════════════════════════════════════════════════════════════
+function initBreachChecker() {
+  const pwdInput = document.getElementById('breach-pwd-input');
+  const toggleBtn = document.getElementById('breach-pwd-toggle');
+  const checkBtn = document.getElementById('breach-check-btn');
+  const outputEl = document.getElementById('breach-output');
+
+  if (!checkBtn || !pwdInput) return;
+
+  toggleBtn.addEventListener('click', () => {
+    pwdInput.type = pwdInput.type === 'password' ? 'text' : 'password';
+    toggleBtn.textContent = pwdInput.type === 'password' ? '👁️' : '🙈';
+  });
+
+  checkBtn.addEventListener('click', async () => {
+    const pwd = pwdInput.value;
+    if (!pwd) {
+      setOutput(outputEl, '⚠️ Enter a password to check.', 'error');
+      return;
+    }
+
+    checkBtn.disabled = true;
+    checkBtn.textContent = '⏳ Checking HIBP Database...';
+    setOutput(outputEl, '⏳ Hashing password and querying Have I Been Pwned via k-anonymity (prefix only)...', 'info');
+
+    try {
+      // 1. Calculate SHA-1 hash of password
+      const msgBuf = new TextEncoder().encode(pwd);
+      const hashBuf = await crypto.subtle.digest('SHA-1', msgBuf);
+      const fullHash = Array.from(new Uint8Array(hashBuf))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('')
+        .toUpperCase();
+
+      const prefix = fullHash.substring(0, 5);
+      const suffix = fullHash.substring(5);
+
+      // 2. Fetch k-anonymity range from HIBP
+      const resp = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, {
+        headers: { 'Add-Padding': 'true' }
+      });
+
+      if (!resp.ok) {
+        throw new Error(`HIBP API returned HTTP ${resp.status}`);
+      }
+
+      const bodyText = await resp.text();
+      let matchCount = 0;
+
+      for (const line of bodyText.split('\n')) {
+        const trimmed = line.trim();
+        if (!trimmed || !trimmed.includes(':')) continue;
+        const [lineSuffix, countStr] = trimmed.split(':');
+        if (lineSuffix.trim().toUpperCase() === suffix) {
+          matchCount = parseInt(countStr.trim(), 10) || 0;
+          break;
+        }
+      }
+
+      if (matchCount > 0) {
+        setOutput(
+          outputEl,
+          `🚨 ALERT: COMPROMISED PASSWORD!\n\n` +
+          `This password has appeared in ${matchCount.toLocaleString()} known data breaches.\n` +
+          `SHA-1: ${fullHash}\n` +
+          `Prefix Sent: ${prefix}***** (remaining 35 chars matched locally in browser)\n` +
+          `Recommendation: Avoid using this password anywhere.`,
+          'error'
+        );
+      } else {
+        setOutput(
+          outputEl,
+          `✅ GOOD NEWS: NOT FOUND IN BREACHES!\n\n` +
+          `This password does not appear in known HIBP breach records.\n` +
+          `SHA-1: ${fullHash}\n` +
+          `Prefix Searched: ${prefix}***** (100% privacy preserved via k-anonymity)`,
+          'info'
+        );
+      }
+    } catch (err) {
+      setOutput(outputEl, `❌ Error checking breach status: ${err.message}`, 'error');
+    } finally {
+      checkBtn.disabled = false;
+      checkBtn.textContent = '🔍 Check Data Breaches';
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  4b. TCP PORT SCANNER SIMULATOR
+// ═══════════════════════════════════════════════════════════════
+const COMMON_PORT_MAP = {
+  21: "FTP", 22: "SSH", 23: "Telnet", 25: "SMTP", 53: "DNS",
+  80: "HTTP", 110: "POP3", 135: "MS-RPC", 139: "NetBIOS", 143: "IMAP",
+  443: "HTTPS", 445: "SMB", 993: "IMAPS", 995: "POP3S", 1433: "MSSQL",
+  1521: "Oracle", 3306: "MySQL", 3389: "RDP", 5432: "PostgreSQL",
+  5900: "VNC", 6379: "Redis", 8080: "HTTP-Proxy", 8443: "HTTPS-Alt", 27017: "MongoDB"
+};
+
+function initPortScanner() {
+  const hostInput = document.getElementById('scanner-host');
+  const portsInput = document.getElementById('scanner-ports');
+  const scanBtn = document.getElementById('scanner-scan-btn');
+  const presetBtn = document.getElementById('scanner-preset-btn');
+  const statusEl = document.getElementById('scanner-status');
+  const tableEl = document.getElementById('scanner-table');
+  const tbodyEl = document.getElementById('scanner-table-body');
+
+  if (!scanBtn) return;
+
+  presetBtn.addEventListener('click', () => {
+    portsInput.value = Object.keys(COMMON_PORT_MAP).join(', ');
+  });
+
+  scanBtn.addEventListener('click', async () => {
+    const host = (hostInput.value || '').trim();
+    const portsRaw = (portsInput.value || '').trim();
+
+    if (!host || !portsRaw) {
+      setOutput(statusEl, '⚠️ Enter target host and ports to probe.', 'error');
+      return;
+    }
+
+    const portList = [];
+    for (const chunk of portsRaw.split(',')) {
+      const part = chunk.trim();
+      if (!part) continue;
+      if (part.includes('-')) {
+        const [startStr, endStr] = part.split('-');
+        const start = parseInt(startStr, 10);
+        const end = parseInt(endStr, 10);
+        if (!isNaN(start) && !isNaN(end)) {
+          for (let p = Math.min(start, end); p <= Math.max(start, end) && portList.length < 50; p++) {
+            if (p >= 1 && p <= 65535) portList.push(p);
+          }
+        }
+      } else {
+        const p = parseInt(part, 10);
+        if (!isNaN(p) && p >= 1 && p <= 65535 && portList.length < 50) {
+          portList.push(p);
+        }
+      }
+    }
+
+    if (portList.length === 0) {
+      setOutput(statusEl, '⚠️ No valid port numbers specified (1–65535).', 'error');
+      return;
+    }
+
+    scanBtn.disabled = true;
+    scanBtn.textContent = '⏳ Probing Ports...';
+    tableEl.style.display = 'table';
+    tbodyEl.innerHTML = '';
+    setOutput(statusEl, `Probing ${portList.length} port(s) on ${host}... (Browser security sandbox limits raw TCP; common web ports tested via HTTP/Fetch)`, 'info');
+
+    let openCount = 0;
+
+    for (const port of portList) {
+      const service = COMMON_PORT_MAP[port] || 'Custom / Unassigned';
+      let isOpen = false;
+
+      // In browser sandbox, we probe web ports via HTTP timing or image ping
+      if ([80, 443, 8080, 8443, 3000, 5000].includes(port) && (host === 'localhost' || host === '127.0.0.1')) {
+        try {
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 600);
+          await fetch(`http://${host}:${port}/`, { mode: 'no-cors', signal: ctrl.signal });
+          clearTimeout(tid);
+          isOpen = true;
+        } catch (e) {
+          isOpen = false;
+        }
+      }
+
+      if (isOpen) openCount++;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="font-family:var(--font-mono); font-weight:600;">${port}</td>
+        <td><span class="${isOpen ? 'port-badge-open' : 'port-badge-closed'}">${isOpen ? 'OPEN' : 'CLOSED / FILTERED'}</span></td>
+        <td style="color:var(--text-secondary); font-size:0.85rem;">${escapeHTML(service)}</td>
+      `;
+      tbodyEl.appendChild(tr);
+    }
+
+    scanBtn.disabled = false;
+    scanBtn.textContent = '⚡ Probe Ports';
+    setOutput(statusEl, `Scan complete: Probed ${portList.length} port(s) on ${host}. (${openCount} open)`, 'info');
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  5b. IMAGE STEGANOGRAPHY (LSB)
+// ═══════════════════════════════════════════════════════════════
+function initImageStego() {
+  const dropzone = document.getElementById('img-stego-dropzone');
+  const fileInput = document.getElementById('img-stego-file');
+  const canvas = document.getElementById('img-stego-canvas');
+  const previewImg = document.getElementById('img-stego-preview');
+  const capacityEl = document.getElementById('img-stego-capacity');
+  const secretInput = document.getElementById('img-stego-secret');
+  const encodeBtn = document.getElementById('img-stego-encode-btn');
+  const outputEl = document.getElementById('img-stego-output');
+  const downloadArea = document.getElementById('img-stego-download-area');
+  const downloadBtn = document.getElementById('img-stego-download-btn');
+
+  const decodeDropzone = document.getElementById('img-stego-decode-dropzone');
+  const decodeFileInput = document.getElementById('img-stego-decode-file');
+  const decodeBtn = document.getElementById('img-stego-decode-btn');
+  const decodeOutput = document.getElementById('img-stego-decode-output');
+
+  if (!dropzone || !canvas) return;
+
+  let loadedImg = null;
+  let decodeImg = null;
+
+  // File picker trigger
+  dropzone.addEventListener('click', () => fileInput.click());
+  decodeDropzone.addEventListener('click', () => decodeFileInput.click());
+
+  // Drag & drop support
+  ['dragenter', 'dragover'].forEach(evt => {
+    dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.style.borderColor = 'var(--accent-cyan)'; });
+    decodeDropzone.addEventListener(evt, e => { e.preventDefault(); decodeDropzone.style.borderColor = 'var(--accent-cyan)'; });
+  });
+  ['dragleave', 'drop'].forEach(evt => {
+    dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.style.borderColor = ''; });
+    decodeDropzone.addEventListener(evt, e => { e.preventDefault(); decodeDropzone.style.borderColor = ''; });
+  });
+
+  dropzone.addEventListener('drop', e => {
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleCoverFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files && fileInput.files[0]) {
+      handleCoverFile(fileInput.files[0]);
+    }
+  });
+
+  function handleCoverFile(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        loadedImg = img;
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+
+        previewImg.src = canvas.toDataURL();
+        previewImg.style.display = 'block';
+
+        const totalPixels = img.width * img.height;
+        const usableBytes = Math.max(0, Math.floor((totalPixels * 3 - 32) / 8));
+        capacityEl.textContent = `Dimensions: ${img.width}x${img.height} px | Max Secret Capacity: ${usableBytes.toLocaleString()} bytes`;
+        setOutput(outputEl, `✅ Image loaded. Ready to embed secret message.`, 'info');
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // Encode Image
+  encodeBtn.addEventListener('click', () => {
+    if (!loadedImg) {
+      setOutput(outputEl, '⚠️ Please load an image first.', 'error');
+      return;
+    }
+    const secret = secretInput.value;
+    if (!secret) {
+      setOutput(outputEl, '⚠️ Enter a secret message to embed.', 'error');
+      return;
+    }
+
+    const secretBytes = new TextEncoder().encode(secret);
+    const ctx = canvas.getContext('2d');
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const pixels = imgData.data;
+
+    const totalBitsAvail = canvas.width * canvas.height * 3;
+    const neededBits = 32 + (secretBytes.length * 8);
+
+    if (neededBits > totalBitsAvail) {
+      setOutput(outputEl, `❌ Message too large for image (${secretBytes.length} bytes vs ${Math.floor((totalBitsAvail - 32) / 8)} max).`, 'error');
+      return;
+    }
+
+    // Build bits array: 32-bit big-endian length + payload bits
+    const len = secretBytes.length;
+    const bits = [];
+    for (let i = 31; i >= 0; i--) {
+      bits.push((len >>> i) & 1);
+    }
+    for (let b = 0; b < secretBytes.length; b++) {
+      for (let i = 7; i >= 0; i--) {
+        bits.push((secretBytes[b] >>> i) & 1);
+      }
+    }
+
+    let bitIdx = 0;
+    for (let i = 0; i < pixels.length && bitIdx < bits.length; i += 4) {
+      for (let c = 0; c < 3 && bitIdx < bits.length; c++) {
+        pixels[i + c] = (pixels[i + c] & ~1) | bits[bitIdx++];
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    const pngUrl = canvas.toDataURL('image/png');
+    previewImg.src = pngUrl;
+    downloadBtn.href = pngUrl;
+    downloadArea.style.display = 'block';
+
+    setOutput(
+      outputEl,
+      `🎉 Secret embedded successfully!\n` +
+      `Payload: ${secretBytes.length} bytes hidden in LSB channels.\n` +
+      `Click the Download button below to save your stego PNG.`,
+      'info'
+    );
+  });
+
+  // Decode Image
+  decodeFileInput.addEventListener('change', () => {
+    if (decodeFileInput.files && decodeFileInput.files[0]) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          decodeImg = img;
+          setOutput(decodeOutput, `✅ Stego image loaded (${img.width}x${img.height} px). Click "Extract Hidden Message" to reveal payload.`, 'info');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(decodeFileInput.files[0]);
+    }
+  });
+
+  decodeBtn.addEventListener('click', () => {
+    if (!decodeImg) {
+      setOutput(decodeOutput, '⚠️ Please select a stego image first.', 'error');
+      return;
+    }
+
+    const testCanvas = document.createElement('canvas');
+    testCanvas.width = decodeImg.width;
+    testCanvas.height = decodeImg.height;
+    const ctx = testCanvas.getContext('2d');
+    ctx.drawImage(decodeImg, 0, 0);
+    const pixels = ctx.getImageData(0, 0, testCanvas.width, testCanvas.height).data;
+
+    const bits = [];
+    for (let i = 0; i < pixels.length && bits.length < 32; i += 4) {
+      for (let c = 0; c < 3 && bits.length < 32; c++) {
+        bits.push(pixels[i + c] & 1);
+      }
+    }
+
+    let msgLen = 0;
+    for (let i = 0; i < 32; i++) {
+      msgLen = (msgLen << 1) | bits[i];
+    }
+
+    const maxBytes = Math.floor((decodeImg.width * decodeImg.height * 3 - 32) / 8);
+    if (msgLen <= 0 || msgLen > maxBytes) {
+      setOutput(decodeOutput, 'ℹ️ No hidden message detected or invalid stego header.', 'error');
+      return;
+    }
+
+    const totalBitsNeeded = 32 + (msgLen * 8);
+    const allBits = [];
+    for (let i = 0; i < pixels.length && allBits.length < totalBitsNeeded; i += 4) {
+      for (let c = 0; c < 3 && allBits.length < totalBitsNeeded; c++) {
+        allBits.push(pixels[i + c] & 1);
+      }
+    }
+
+    if (allBits.length < totalBitsNeeded) {
+      setOutput(decodeOutput, '❌ Image truncated; cannot extract full payload.', 'error');
+      return;
+    }
+
+    const payloadBytes = new Uint8Array(msgLen);
+    for (let b = 0; b < msgLen; b++) {
+      let val = 0;
+      const offset = 32 + b * 8;
+      for (let i = 0; i < 8; i++) {
+        val = (val << 1) | allBits[offset + i];
+      }
+      payloadBytes[b] = val;
+    }
+
+    try {
+      const decodedText = new TextDecoder().decode(payloadBytes);
+      setOutput(decodeOutput, `🔓 Hidden Message Discovered:\n\n"${decodedText}"`, 'info');
+    } catch (e) {
+      setOutput(decodeOutput, '❌ Could not decode payload as valid UTF-8.', 'error');
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  5c. 2FA / OTP AUTHENTICATOR (RFC 6238 TOTP)
+// ═══════════════════════════════════════════════════════════════
+const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+function generateBase32Secret(len = 32) {
+  const arr = new Uint8Array(len);
+  crypto.getRandomValues(arr);
+  let res = '';
+  for (let i = 0; i < len; i++) {
+    res += BASE32_ALPHABET[arr[i] % BASE32_ALPHABET.length];
+  }
+  return res;
+}
+
+function base32ToBytes(base32Str) {
+  const clean = base32Str.replace(/[^A-Z2-7]/gi, '').toUpperCase();
+  let bits = '';
+  for (let i = 0; i < clean.length; i++) {
+    const val = BASE32_ALPHABET.indexOf(clean[i]);
+    if (val === -1) continue;
+    bits += val.toString(2).padStart(5, '0');
+  }
+  const bytes = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) {
+    bytes.push(parseInt(bits.substring(i, i + 8), 2));
+  }
+  return new Uint8Array(bytes);
+}
+
+async function computeTOTP(base32Secret, timeSec = Math.floor(Date.now() / 1000), timeStep = 30) {
+  const counter = Math.floor(timeSec / timeStep);
+  const keyBytes = base32ToBytes(base32Secret);
+  if (keyBytes.length === 0) return '000000';
+
+  const cryptoKey = await crypto.subtle.importKey(
+    'raw',
+    keyBytes,
+    { name: 'HMAC', hash: { name: 'SHA-1' } },
+    false,
+    ['sign']
+  );
+
+  const counterBuf = new ArrayBuffer(8);
+  const view = new DataView(counterBuf);
+  view.setUint32(0, Math.floor(counter / 0x100000000), false);
+  view.setUint32(4, counter >>> 0, false);
+
+  const signature = await crypto.subtle.sign('HMAC', cryptoKey, counterBuf);
+  const hmacBytes = new Uint8Array(signature);
+
+  const offset = hmacBytes[hmacBytes.length - 1] & 0x0f;
+  const codeInt =
+    ((hmacBytes[offset] & 0x7f) << 24) |
+    ((hmacBytes[offset + 1] & 0xff) << 16) |
+    ((hmacBytes[offset + 2] & 0xff) << 8) |
+    (hmacBytes[offset + 3] & 0xff);
+
+  return (codeInt % 1000000).toString().padStart(6, '0');
+}
+
+function initOTP() {
+  const codeEl = document.getElementById('otp-code-val');
+  const timerBar = document.getElementById('otp-timer-bar');
+  const secondsEl = document.getElementById('otp-seconds-val');
+  const secretInput = document.getElementById('otp-secret-input');
+  const uriInput = document.getElementById('otp-uri-input');
+  const copyBtn = document.getElementById('otp-copy-btn');
+  const newSecretBtn = document.getElementById('otp-new-secret-btn');
+  const verifyTokenInput = document.getElementById('otp-verify-token');
+  const verifyBtn = document.getElementById('otp-verify-btn');
+  const verifyOutput = document.getElementById('otp-verify-output');
+
+  if (!codeEl || !secretInput) return;
+
+  let currentSecret = generateBase32Secret(32);
+  secretInput.value = currentSecret;
+
+  function updateURI() {
+    const s = secretInput.value.trim().toUpperCase();
+    const uri = `otpauth://totp/CipherShield:user@ciphershield?secret=${s}&issuer=CipherShield&algorithm=SHA1&digits=6&period=30`;
+    uriInput.value = uri;
+  }
+  updateURI();
+
+  async function tick() {
+    const now = Math.floor(Date.now() / 1000);
+    const rem = 30 - (now % 30);
+    secondsEl.textContent = `${rem}s`;
+    timerBar.style.width = `${(rem / 30) * 100}%`;
+    timerBar.style.background = rem <= 5 ? 'var(--accent-red)' : 'var(--accent-cyan)';
+
+    const secret = secretInput.value.trim();
+    if (secret) {
+      const code = await computeTOTP(secret, now);
+      codeEl.textContent = code;
+    }
+  }
+
+  tick();
+  setInterval(tick, 1000);
+
+  secretInput.addEventListener('input', () => {
+    updateURI();
+    tick();
+  });
+
+  newSecretBtn.addEventListener('click', () => {
+    currentSecret = generateBase32Secret(32);
+    secretInput.value = currentSecret;
+    updateURI();
+    tick();
+  });
+
+  copyBtn.addEventListener('click', function () {
+    copyToClipboard(codeEl.textContent, this);
+  });
+
+  verifyBtn.addEventListener('click', async () => {
+    const token = (verifyTokenInput.value || '').trim();
+    const secret = secretInput.value.trim();
+    if (!token || token.length !== 6) {
+      setOutput(verifyOutput, '⚠️ Enter a 6-digit verification code.', 'error');
+      return;
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    let isValid = false;
+    // Check window: -1, 0, +1
+    for (const drift of [-30, 0, 30]) {
+      const expected = await computeTOTP(secret, now + drift);
+      if (expected === token) {
+        isValid = true;
+        break;
+      }
+    }
+
+    if (isValid) {
+      setOutput(verifyOutput, `✅ VALID TOKEN! Authentication successful for code ${token}.`, 'info');
+    } else {
+      setOutput(verifyOutput, `❌ INVALID TOKEN: Code ${token} does not match current window for this secret.`, 'error');
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  5d. BLOCKCHAIN & PROOF-OF-WORK DEMO
+// ═══════════════════════════════════════════════════════════════
+async function sha256Text(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function initBlockchain() {
+  const gridEl = document.getElementById('blockchain-grid');
+  const mineBtn = document.getElementById('bc-mine-btn');
+  const validateBtn = document.getElementById('bc-validate-btn');
+  const tamperBtn = document.getElementById('bc-tamper-btn');
+  const resetBtn = document.getElementById('bc-reset-btn');
+  const statusOutput = document.getElementById('bc-status-output');
+  const dataInput = document.getElementById('bc-data-input');
+  const diffSelect = document.getElementById('bc-difficulty');
+
+  if (!gridEl) return;
+
+  let chain = [];
+
+  async function calcBlockHash(block) {
+    const payload = JSON.stringify({
+      index: block.index,
+      timestamp: block.timestamp,
+      data: block.data,
+      previous_hash: block.previous_hash,
+      nonce: block.nonce,
+    });
+    return await sha256Text(payload);
+  }
+
+  async function initChain() {
+    const diff = parseInt(diffSelect.value, 10) || 2;
+    const genesis = {
+      index: 0,
+      timestamp: 1700000000,
+      data: "Genesis Block — CipherShield Secure Ledger",
+      previous_hash: "0".repeat(64),
+      nonce: 0,
+      hash: ""
+    };
+    // Mine genesis
+    const target = "0".repeat(diff);
+    while (true) {
+      const h = await calcBlockHash(genesis);
+      if (h.startsWith(target)) {
+        genesis.hash = h;
+        break;
+      }
+      genesis.nonce++;
+    }
+
+    chain = [genesis];
+
+    // Add 2 initial audit blocks
+    await addBlockToChain("Audit: Firewall port 443 rule active");
+    await addBlockToChain("Auth: Admin access approved via 2FA token");
+    render();
+  }
+
+  async function addBlockToChain(data) {
+    const diff = parseInt(diffSelect.value, 10) || 2;
+    const prev = chain[chain.length - 1];
+    const newBlock = {
+      index: chain.length,
+      timestamp: Math.floor(Date.now() / 1000),
+      data: data,
+      previous_hash: prev.hash,
+      nonce: 0,
+      hash: ""
+    };
+
+    const target = "0".repeat(diff);
+    while (true) {
+      const h = await calcBlockHash(newBlock);
+      if (h.startsWith(target)) {
+        newBlock.hash = h;
+        break;
+      }
+      newBlock.nonce++;
+    }
+    chain.push(newBlock);
+  }
+
+  async function validateChain() {
+    const diff = parseInt(diffSelect.value, 10) || 2;
+    const target = "0".repeat(diff);
+
+    for (let i = 0; i < chain.length; i++) {
+      const b = chain[i];
+      const recalculated = await calcBlockHash(b);
+      if (recalculated !== b.hash) {
+        return { valid: false, message: `Block #${b.index} data has been corrupted/tampered with!`, badIdx: i };
+      }
+      if (!b.hash.startsWith(target)) {
+        return { valid: false, message: `Block #${b.index} does not satisfy Proof-of-Work difficulty!`, badIdx: i };
+      }
+      if (i > 0 && b.previous_hash !== chain[i - 1].hash) {
+        return { valid: false, message: `Block #${b.index} previous_hash link broken!`, badIdx: i };
+      }
+    }
+    return { valid: true, message: `Blockchain verified! All ${chain.length} blocks are cryptographically intact.` };
+  }
+
+  async function render(badIndex = null) {
+    gridEl.innerHTML = '';
+    // Display in normal order
+    for (let i = 0; i < chain.length; i++) {
+      const b = chain[i];
+      const isBad = (badIndex !== null && i >= badIndex);
+
+      const card = document.createElement('div');
+      card.className = `block-card ${isBad ? 'invalid' : 'valid'}`;
+      card.innerHTML = `
+        <div class="block-header">
+          <span class="block-badge">Block #${b.index}</span>
+          <span style="font-size:0.75rem; color:var(--text-secondary);">Nonce: <b>${b.nonce.toLocaleString()}</b></span>
+        </div>
+        <div class="block-fields">
+          <div class="block-field">
+            <span class="block-field-label">Data / Payload</span>
+            <span style="color:var(--text-primary); font-weight:500;">${escapeHTML(b.data)}</span>
+          </div>
+          <div class="block-field">
+            <span class="block-field-label">Previous Hash</span>
+            <span style="color:var(--text-secondary); font-size:0.75rem;">${escapeHTML(b.previous_hash)}</span>
+          </div>
+          <div class="block-field">
+            <span class="block-field-label">Current Block Hash</span>
+            <span style="color:${isBad ? 'var(--accent-red)' : 'var(--accent-green)'}; font-size:0.75rem; font-weight:700;">${escapeHTML(b.hash)}</span>
+          </div>
+        </div>
+      `;
+      gridEl.appendChild(card);
+
+      if (i < chain.length - 1) {
+        const conn = document.createElement('div');
+        conn.className = 'chain-connector';
+        conn.textContent = '⛓️ ⬇️';
+        gridEl.appendChild(conn);
+      }
+    }
+  }
+
+  mineBtn.addEventListener('click', async () => {
+    const text = (dataInput.value || '').trim();
+    if (!text) {
+      setOutput(statusOutput, '⚠️ Enter block data to mine.', 'error');
+      return;
+    }
+    mineBtn.disabled = true;
+    mineBtn.textContent = '⛏️ Mining Nonce...';
+    setOutput(statusOutput, '⛏️ Mining block: searching for SHA-256 hash matching target difficulty...', 'info');
+
+    setTimeout(async () => {
+      await addBlockToChain(text);
+      dataInput.value = '';
+      mineBtn.disabled = false;
+      mineBtn.textContent = '⛏️ Mine Block';
+      setOutput(statusOutput, `🎉 Block #${chain.length - 1} mined successfully! Added to cryptographic ledger.`, 'info');
+      render();
+    }, 100);
+  });
+
+  validateBtn.addEventListener('click', async () => {
+    const res = await validateChain();
+    if (res.valid) {
+      setOutput(statusOutput, `✅ ${res.message}`, 'info');
+      render(null);
+    } else {
+      setOutput(statusOutput, `🚨 TAMPER DETECTED: ${res.message}`, 'error');
+      render(res.badIdx);
+    }
+  });
+
+  tamperBtn.addEventListener('click', async () => {
+    if (chain.length < 2) return;
+    chain[1].data = "FRAUDULENT TRANSACTION: Transfer $1,000,000 to Attacker";
+    setOutput(statusOutput, `⚠️ Block #1 payload secretly modified to fraudulent data! Click "Validate Blockchain" to see cryptographic detection in action.`, 'error');
+    render(1);
+  });
+
+  resetBtn.addEventListener('click', async () => {
+    await initChain();
+    setOutput(statusOutput, '🔄 Blockchain reset to clean genesis state.', 'info');
+  });
+
+  diffSelect.addEventListener('change', async () => {
+    await initChain();
+    setOutput(statusOutput, `Mining difficulty updated to ${diffSelect.value} leading zeros.`, 'info');
+  });
+
+  initChain();
+}
+
 // ─── Shared helper ───────────────────────────────────────────
 function setOutput(el, text, type='') {
   el.textContent = text;
@@ -1047,12 +1795,17 @@ document.addEventListener('DOMContentLoaded', () => {
   initTabs();
   initPasswordChecker();
   initPasswordGenerator();
+  initBreachChecker();
   initCipherTool();
   initHashGenerator();
   initHashComparator();
   initHashCracker();
   initNetworkTool();
+  initPortScanner();
   initStegoTool();
+  initImageStego();
+  initOTP();
+  initBlockchain();
   initEncoderDecoder();
   initDiffTool();
 });

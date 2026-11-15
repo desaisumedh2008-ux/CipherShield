@@ -16,11 +16,11 @@
     CipherShield — Cybersecurity Toolkit
   </div>
   <h1>🛡️ CipherShield</h1>
-  <p>Seven powerful security tools — all in one sleek dashboard. Built for learning, exploration, and real-world use.</p>
+  <p>Twelve powerful security tools — all in one sleek dashboard. Built for learning, exploration, and real-world use.</p>
   <div class="header-stats">
-    <div class="stat"><span class="stat-number">7</span><span class="stat-label">Security Tools</span></div>
+    <div class="stat"><span class="stat-number">12</span><span class="stat-label">Security Tools</span></div>
     <div class="stat"><span class="stat-number">4</span><span class="stat-label">Hash Algorithms</span></div>
-    <div class="stat"><span class="stat-number">2</span><span class="stat-label">Cipher Types</span></div>
+    <div class="stat"><span class="stat-number">PoW</span><span class="stat-label">Blockchain</span></div>
     <div class="stat"><span class="stat-number">100%</span><span class="stat-label">Client-Side</span></div>
   </div>
 </header>
@@ -42,7 +42,16 @@
       <span class="tab-icon">🌐</span> Network
     </button>
     <button class="tab-btn" data-tab="panel-stego" id="tab-stego" role="tab">
-      <span class="tab-icon">🤫</span> Steganography
+      <span class="tab-icon">🤫</span> Text Stego
+    </button>
+    <button class="tab-btn" data-tab="panel-img-stego" id="tab-img-stego" role="tab">
+      <span class="tab-icon">🖼️</span> Image Stego
+    </button>
+    <button class="tab-btn" data-tab="panel-otp" id="tab-otp" role="tab">
+      <span class="tab-icon">🔑</span> 2FA / OTP
+    </button>
+    <button class="tab-btn" data-tab="panel-blockchain" id="tab-blockchain" role="tab">
+      <span class="tab-icon">⛓️</span> Blockchain
     </button>
     <button class="tab-btn" data-tab="panel-encoder" id="tab-encoder" role="tab">
       <span class="tab-icon">🔄</span> Encoder
@@ -138,6 +147,26 @@
         <button class="btn btn-secondary" id="gen-copy" style="flex:1; justify-content:center;">📋 Copy</button>
         <button class="btn btn-secondary" id="gen-refresh" style="flex:1; justify-content:center;">🔄 Regenerate</button>
       </div>
+    </div>
+
+    <!-- Password Breach Checker Card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon red">🔍</div>
+        <div>
+          <div class="card-title">Password Breach Checker (HIBP)</div>
+          <div class="card-desc">Check if a password has appeared in public data breaches using privacy-preserving k-anonymity</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="breach-pwd-input">Password to Check</label>
+        <div style="display:flex; gap:10px;">
+          <input type="password" id="breach-pwd-input" placeholder="Enter password to verify against breached databases…" style="flex:1;" />
+          <button class="btn btn-secondary" id="breach-pwd-toggle">👁️</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="breach-check-btn">🔍 Check Data Breaches</button>
+      <div class="output-box" id="breach-output" style="margin-top:16px;">Enter a password and click Check. (Only 5 characters of the SHA-1 hash are transmitted)</div>
     </div>
   </section>
 
@@ -342,6 +371,47 @@
       <div class="output-box" id="net-cidr-output" style="margin-top:16px;">Enter CIDR and click Calculate.</div>
       <div class="net-result-grid" id="net-cidr-grid" style="margin-top:0;"></div>
     </div>
+
+    <!-- TCP Port Scanner Card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon cyan">🔎</div>
+        <div>
+          <div class="card-title">TCP Port Scanner (Service Explorer)</div>
+          <div class="card-desc">Scan target ports, probe web services, and explore common network service profiles</div>
+        </div>
+      </div>
+      <div class="split-pane">
+        <div class="split-left">
+          <div class="form-group">
+            <label for="scanner-host">Target Host / IP</label>
+            <input type="text" id="scanner-host" value="localhost" placeholder="e.g. localhost, scanme.nmap.org" />
+          </div>
+          <div class="form-group">
+            <label for="scanner-ports">Ports to Probe</label>
+            <input type="text" id="scanner-ports" value="21, 22, 80, 443, 3306, 8080" placeholder="e.g. 80, 443 or 20-25 or 'common'" />
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" id="scanner-scan-btn">⚡ Probe Ports</button>
+            <button class="btn btn-secondary" id="scanner-preset-btn">🌐 Load Common 24 Ports</button>
+          </div>
+        </div>
+        <div class="split-right">
+          <label>Scan Results</label>
+          <div class="output-box" id="scanner-status" style="margin-bottom:12px;">Ready to probe target.</div>
+          <table class="hash-table" id="scanner-table" style="margin-top:0; display:none;">
+            <thead>
+              <tr>
+                <th>Port</th>
+                <th>Status</th>
+                <th>Known Service</th>
+              </tr>
+            </thead>
+            <tbody id="scanner-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ════════════════════════════════════════════════════ -->
@@ -396,6 +466,176 @@
       </div>
       <button class="btn btn-primary" id="stego-decode-btn">🔍 Reveal Secret</button>
       <div class="output-box" id="stego-decode-output" style="margin-top:16px;">Decoded message will appear here…</div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!--  PANEL 5b — IMAGE STEGANOGRAPHY (LSB)              -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <section class="tool-panel" id="panel-img-stego" role="tabpanel">
+    <!-- Encode Image -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon pink">🖼️</div>
+        <div>
+          <div class="card-title">Image Steganography (LSB Hide)</div>
+          <div class="card-desc">Embed hidden text into image pixels (PNG) using Least Significant Bit manipulation</div>
+        </div>
+      </div>
+      <div class="split-pane">
+        <div class="split-left">
+          <div class="form-group">
+            <label>Cover Image (PNG or Lossless BMP)</label>
+            <div class="image-preview-area" id="img-stego-dropzone">
+              <span style="font-size:2rem; margin-bottom:8px;">📁</span>
+              <span style="font-weight:600;">Click or Drop Image Here</span>
+              <span style="font-size:0.8rem; color:var(--text-secondary); margin-top:4px;">PNG, BMP, or WebP</span>
+              <input type="file" id="img-stego-file" accept="image/*" style="display:none;" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="img-stego-secret">Secret Message to Embed</label>
+            <textarea id="img-stego-secret" placeholder="Type secret message here… (UTF-8 & emojis supported)" style="min-height:100px;"></textarea>
+          </div>
+          <button class="btn btn-primary" id="img-stego-encode-btn">✨ Embed Secret into Image</button>
+          <div class="output-box" id="img-stego-output" style="margin-top:16px;">Select an image and enter a message.</div>
+        </div>
+        <div class="split-right">
+          <label>Image Preview & Capacity</label>
+          <div id="img-stego-capacity" style="font-size:0.85rem; color:var(--accent-cyan); margin-bottom:8px;">No image loaded.</div>
+          <canvas id="img-stego-canvas" style="display:none;"></canvas>
+          <img id="img-stego-preview" class="image-preview-img" style="display:none;" alt="Preview" />
+          <div id="img-stego-download-area" style="display:none; margin-top:16px;">
+            <a class="btn btn-secondary" id="img-stego-download-btn" download="ciphershield_stego.png" style="width:100%; justify-content:center;">📥 Download Stego PNG Image</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Decode Image -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon purple">🔓</div>
+        <div>
+          <div class="card-title">Extract Secret from Image</div>
+          <div class="card-desc">Upload a steganographic image to extract hidden LSB text payload</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Stego Image to Decode</label>
+        <div class="image-preview-area" id="img-stego-decode-dropzone">
+          <span style="font-size:2rem; margin-bottom:8px;">🔍</span>
+          <span style="font-weight:600;">Select Stego PNG Image</span>
+          <input type="file" id="img-stego-decode-file" accept="image/*" style="display:none;" />
+        </div>
+      </div>
+      <button class="btn btn-primary" id="img-stego-decode-btn">🔓 Extract Hidden Message</button>
+      <div class="output-box" id="img-stego-decode-output" style="margin-top:16px;">Extracted message will appear here…</div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!--  PANEL 5c — 2FA / OTP AUTHENTICATOR                -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <section class="tool-panel" id="panel-otp" role="tabpanel">
+    <!-- Live TOTP Authenticator Card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon cyan">🔑</div>
+        <div>
+          <div class="card-title">2FA Time-Based Authenticator (TOTP)</div>
+          <div class="card-desc">RFC 6238 compliant one-time password generator — compatible with Google Authenticator</div>
+        </div>
+      </div>
+
+      <div class="otp-card-center">
+        <div style="font-size:0.85rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.1em;">Current 2FA Security Token</div>
+        <div class="otp-code-display" id="otp-code-val">------</div>
+        <div class="otp-progress-container">
+          <div style="display:flex; justify-content:space-between; font-size:0.75rem; margin-bottom:4px; color:var(--text-secondary);">
+            <span>Refreshing in</span>
+            <span id="otp-seconds-val">30s</span>
+          </div>
+          <div class="strength-bar-container">
+            <div class="otp-timer-bar" id="otp-timer-bar" style="width:100%;"></div>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:8px;">
+          <button class="btn btn-secondary" id="otp-copy-btn">📋 Copy Code</button>
+          <button class="btn btn-secondary" id="otp-new-secret-btn">🔄 New Secret</button>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-top:20px;">
+        <label for="otp-secret-input">Base32 Secret Key</label>
+        <input type="text" id="otp-secret-input" spellcheck="false" style="font-family:var(--font-mono); font-size:1.05rem;" />
+      </div>
+      <div class="form-group">
+        <label for="otp-uri-input">Authenticator Provisioning URI (for QR codes)</label>
+        <input type="text" id="otp-uri-input" readonly style="font-family:var(--font-mono); font-size:0.85rem;" />
+      </div>
+    </div>
+
+    <!-- Verify Token Card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon green">✅</div>
+        <div>
+          <div class="card-title">Verify 2FA Token</div>
+          <div class="card-desc">Simulate a login server checking if a user's 6-digit code is valid</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="otp-verify-token">Enter 6-Digit Token to Check</label>
+        <input type="text" id="otp-verify-token" maxlength="6" placeholder="e.g. 123456" style="font-size:1.3rem; letter-spacing:0.2em; text-align:center;" />
+      </div>
+      <button class="btn btn-primary" id="otp-verify-btn">🛡️ Verify Token</button>
+      <div class="output-box" id="otp-verify-output" style="margin-top:16px;">Result will appear here…</div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!--  PANEL 5d — BLOCKCHAIN & PROOF-OF-WORK             -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <section class="tool-panel" id="panel-blockchain" role="tabpanel">
+    <!-- Blockchain Ledger & Controls -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon orange">⛓️</div>
+        <div>
+          <div class="card-title">Cryptographic Blockchain & Proof-of-Work</div>
+          <div class="card-desc">Interactive ledger demonstrating SHA-256 block linking, mining consensus, and tamper detection</div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:20px;">
+        <button class="btn btn-primary" id="bc-validate-btn">🔍 Validate Blockchain Integrity</button>
+        <button class="btn btn-secondary" id="bc-tamper-btn">⚠️ Simulate Tamper Attack</button>
+        <button class="btn btn-secondary" id="bc-reset-btn">🔄 Reset Ledger</button>
+        <div style="margin-left:auto; display:flex; align-items:center; gap:8px;">
+          <label for="bc-difficulty" style="font-size:0.85rem; color:var(--text-secondary); margin:0;">Difficulty:</label>
+          <select id="bc-difficulty" style="background:var(--bg-secondary); color:var(--text-primary); border:1px solid var(--border-subtle); padding:6px 12px; border-radius:var(--radius-xs);">
+            <option value="1">1 Zero (Fast)</option>
+            <option value="2" selected>2 Zeros (Balanced)</option>
+            <option value="3">3 Zeros (Hard)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="output-box info" id="bc-status-output" style="margin-bottom:16px;">Genesis block initialized. Chain is cryptographically secure.</div>
+
+      <!-- Add New Block Form -->
+      <div style="background:rgba(0,0,0,0.2); padding:18px; border-radius:var(--radius-sm); margin-bottom:24px; border:1px solid var(--border-subtle);">
+        <label for="bc-data-input" style="font-weight:600; margin-bottom:8px; display:block;">Mine a New Security Event Block</label>
+        <div style="display:flex; gap:10px;">
+          <input type="text" id="bc-data-input" placeholder="e.g. Audit Log: User alice updated permissions" style="flex:1;" />
+          <button class="btn btn-primary" id="bc-mine-btn">⛏️ Mine Block</button>
+        </div>
+      </div>
+
+      <!-- Visual Blocks Display -->
+      <label style="text-transform:uppercase; font-size:0.8rem; letter-spacing:0.08em; color:var(--text-secondary);">Ledger Chain (Latest First)</label>
+      <div class="blockchain-grid" id="blockchain-grid"></div>
     </div>
   </section>
 
