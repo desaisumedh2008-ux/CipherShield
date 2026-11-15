@@ -109,6 +109,11 @@ function analyzePassword(pwd) {
   if (!hasSymbol) suggestions.push({ t:'bad',  m:'❌ Add symbols (!@#$%^&*).' });
   else score += 2;
 
+  // Short password cap
+  if (len < 6) {
+    score = Math.min(score, 2);
+  }
+
   // Common password
   if (COMMON_PASSWORDS.has(pwd.toLowerCase())) {
     score = 0;
@@ -270,17 +275,27 @@ function initPasswordGenerator() {
       password.push(set[rnd[0] % set.length]);
     });
 
-    // Fill remaining
-    for (let i = password.length; i < length; i++) {
-      password.push(charset[arr[i] % charset.length]);
-    }
-
-    // Shuffle using Fisher-Yates with crypto random
-    for (let i = password.length - 1; i > 0; i--) {
-      const rnd = new Uint32Array(1);
-      crypto.getRandomValues(rnd);
-      const j = rnd[0] % (i + 1);
-      [password[i], password[j]] = [password[j], password[i]];
+    if (length < password.length) {
+      // If requested length is shorter than required sets, sample exactly `length`
+      for (let i = password.length - 1; i > 0; i--) {
+        const rnd = new Uint32Array(1);
+        crypto.getRandomValues(rnd);
+        const j = rnd[0] % (i + 1);
+        [password[i], password[j]] = [password[j], password[i]];
+      }
+      password = password.slice(0, length);
+    } else {
+      // Fill remaining
+      for (let i = password.length; i < length; i++) {
+        password.push(charset[arr[i] % charset.length]);
+      }
+      // Shuffle using Fisher-Yates with crypto random
+      for (let i = password.length - 1; i > 0; i--) {
+        const rnd = new Uint32Array(1);
+        crypto.getRandomValues(rnd);
+        const j = rnd[0] % (i + 1);
+        [password[i], password[j]] = [password[j], password[i]];
+      }
     }
 
     output.textContent = password.join('');
@@ -399,11 +414,10 @@ async function hashText(text, algo) {
 }
 
 async function initHashGenerator() {
-  const runBtn = document.getElementById('hash-run-btn');
-  const table  = document.getElementById('hash-table-body');
-  if (!runBtn) return;
-
+  const table = document.getElementById('hash-table-body');
   const textInput = document.getElementById('hash-input');
+  if (!table || !textInput) return;
+
   textInput.addEventListener('input', async () => {
     const text = textInput.value;
     if (!text) { 
@@ -428,11 +442,41 @@ async function initHashGenerator() {
 
     table.innerHTML = rows.map(({ label, hash }) =>
       `<tr>
-        <td><span class="algo-badge">${label}</span></td>
-        <td style="font-size:0.78rem;">${hash}</td>
-        <td><button class="copy-btn" onclick="copyToClipboard('${hash}',this)">📋 Copy</button></td>
+        <td><span class="algo-badge">${escapeHTML(label)}</span></td>
+        <td style="font-size:0.78rem;">${escapeHTML(hash)}</td>
+        <td><button class="copy-btn" data-hash="${escapeHTML(hash)}">📋 Copy</button></td>
        </tr>`
     ).join('');
+  });
+
+  table.addEventListener('click', (e) => {
+    const btn = e.target.closest('.copy-btn');
+    if (btn && btn.dataset.hash) {
+      copyToClipboard(btn.dataset.hash, btn);
+    }
+  });
+}
+
+function initHashComparator() {
+  const compareBtn = document.getElementById('hash-compare-btn');
+  if (!compareBtn) return;
+
+  compareBtn.addEventListener('click', () => {
+    const a = (document.getElementById('hash-compare-a')?.value || '').trim().toLowerCase();
+    const b = (document.getElementById('hash-compare-b')?.value || '').trim().toLowerCase();
+    const out = document.getElementById('hash-compare-output');
+    if (!out) return;
+
+    if (!a || !b) {
+      out.textContent = '⚠️ Enter both hashes.';
+      out.className = 'output-box error';
+      return;
+    }
+    const match = a === b;
+    out.textContent = match
+      ? '✅ MATCH — Hashes are identical. Data is the same.'
+      : '❌ NO MATCH — Hashes differ. Data has changed.';
+    out.className = 'output-box ' + (match ? 'info' : 'error');
   });
 }
 
@@ -731,7 +775,10 @@ function calcCIDR(cidr) {
   if (isNaN(prefix) || prefix < 0 || prefix > 32) throw new Error('Prefix must be 0-32');
 
   const parts = ip.split('.');
-  if (parts.length !== 4 || parts.some(p => isNaN(parseInt(p,10)))) throw new Error('Invalid IP address');
+  if (parts.length !== 4 || parts.some(p => {
+    const num = Number(p.trim());
+    return isNaN(num) || num < 0 || num > 255 || !Number.isInteger(num);
+  })) throw new Error('Invalid IP address (each octet must be 0–255)');
 
   const ipInt   = parts.reduce((acc,p) => (acc<<8)|parseInt(p,10), 0) >>> 0;
   const maskInt = prefix === 0 ? 0 : (0xffffffff << (32-prefix)) >>> 0;
@@ -743,8 +790,8 @@ function calcCIDR(cidr) {
     network:   toIP(netInt),
     broadcast: toIP(bcastInt),
     mask:      toIP(maskInt),
-    firstHost: prefix < 32 ? toIP(netInt+1) : toIP(netInt),
-    lastHost:  prefix < 32 ? toIP(bcastInt-1) : toIP(bcastInt),
+    firstHost: prefix < 31 ? toIP(netInt+1) : toIP(netInt),
+    lastHost:  prefix < 31 ? toIP(bcastInt-1) : toIP(bcastInt),
     hosts:     prefix >= 31 ? 0 : Math.pow(2, 32-prefix)-2,
     prefix,
   };
@@ -758,7 +805,11 @@ const ONE_BIT    = '\u200C';
 const SEPARATOR  = '\u200D';
 
 function stegEncode(cover, secret) {
-  const binary = secret.split('').map(c => c.charCodeAt(0).toString(2).padStart(8,'0')).join('');
+  const bytes = new TextEncoder().encode(secret);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += bytes[i].toString(2).padStart(8, '0');
+  }
   let payload  = SEPARATOR;
   for (const bit of binary) payload += bit === '1' ? ONE_BIT : ZERO_BIT;
   payload += SEPARATOR;
@@ -776,13 +827,16 @@ function stegDecode(stego) {
     if (ch === ONE_BIT)  binary += '1';
     else if (ch === ZERO_BIT) binary += '0';
   }
-  if (!binary) return null;
-  let result = '';
+  if (!binary || binary.length % 8 !== 0) return null;
+  const bytes = new Uint8Array(binary.length / 8);
   for (let i = 0; i < binary.length; i += 8) {
-    const byte = binary.slice(i, i+8);
-    if (byte.length === 8) result += String.fromCharCode(parseInt(byte, 2));
+    bytes[i / 8] = parseInt(binary.slice(i, i + 8), 2);
   }
-  return result || null;
+  try {
+    return new TextDecoder().decode(bytes) || null;
+  } catch (e) {
+    return null;
+  }
 }
 
 function initStegoTool() {
@@ -995,6 +1049,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initPasswordGenerator();
   initCipherTool();
   initHashGenerator();
+  initHashComparator();
   initHashCracker();
   initNetworkTool();
   initStegoTool();

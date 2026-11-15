@@ -22,6 +22,9 @@ def generate_password(length=16, use_upper=True, use_lower=True, use_digits=True
     if use_symbols:
         char_set += "!@#$%^&*()_+-=[]{}|;:,.<>?"
 
+    if length < 1:
+        raise ValueError("Password length must be at least 1.")
+
     if not char_set:
         raise ValueError("At least one character type must be selected.")
 
@@ -36,9 +39,15 @@ def generate_password(length=16, use_upper=True, use_lower=True, use_digits=True
     if use_symbols:
         password.append(secrets.choice("!@#$%^&*()_+-=[]{}|;:,.<>?"))
 
-    # Fill the rest
-    while len(password) < length:
-        password.append(secrets.choice(char_set))
+    # If requested length is shorter than the number of selected categories,
+    # sample exactly `length` items from the picked categories
+    if length < len(password):
+        secrets.SystemRandom().shuffle(password)
+        password = password[:length]
+    else:
+        # Fill the rest up to requested length
+        while len(password) < length:
+            password.append(secrets.choice(char_set))
 
     # Shuffle the password list to ensure randomness
     secrets.SystemRandom().shuffle(password)

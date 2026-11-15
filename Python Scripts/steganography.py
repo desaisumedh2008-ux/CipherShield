@@ -19,14 +19,14 @@ SEPARATOR = "\u200D"  # Zero-Width Joiner    → char separator
 
 
 def text_to_binary(text):
-    """Convert a text string to a binary string."""
-    return "".join(format(ord(c), "08b") for c in text)
+    """Convert a text string to a binary string using UTF-8 byte encoding."""
+    return "".join(format(b, "08b") for b in text.encode("utf-8"))
 
 
 def binary_to_text(binary):
-    """Convert a binary string back to text."""
-    chars = [binary[i:i+8] for i in range(0, len(binary), 8)]
-    return "".join(chr(int(c, 2)) for c in chars if len(c) == 8)
+    """Convert a binary string back to text using UTF-8 byte decoding."""
+    byte_chunks = [int(binary[i:i+8], 2) for i in range(0, len(binary), 8) if len(binary[i:i+8]) == 8]
+    return bytes(byte_chunks).decode("utf-8", errors="replace")
 
 
 def encode_message(cover_text, secret_message):

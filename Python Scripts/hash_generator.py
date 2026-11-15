@@ -12,6 +12,7 @@ Also supports file hashing, hash comparison, and hash cracking.
 """
 
 import hashlib
+import hmac
 import os
 
 
@@ -55,7 +56,7 @@ def hash_file(filepath, algorithm="sha256"):
 
 def compare_hashes(hash1, hash2):
     """Securely compare two hashes using constant-time comparison."""
-    return hashlib.compare_digest(hash1.lower(), hash2.lower())
+    return hmac.compare_digest(hash1.lower(), hash2.lower())
 
 
 # ─── Built-in common password list for hash cracking ────────────

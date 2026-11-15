@@ -41,10 +41,10 @@ CipherShield/
 ├── Python Scripts/              ← Standalone Python CLI tools
 │   ├── password_checker.py      — Analyze password strength + entropy
 │   ├── password_generator.py    — Generate secure passwords
-│   ├── cipher_tool.py           — Caesar & Vigenère cipher
-│   ├── hash_generator.py        — MD5 / SHA hash generation
+│   ├── cipher_tool.py           — Caesar, Vigenère, AES, DES & RSA
+│   ├── hash_generator.py        — MD5 / SHA hashing + cracking
 │   ├── network_info.py          — DNS resolve, CIDR, port check
-│   ├── steganography.py         — Hide messages in text
+│   ├── steganography.py         — Hide messages in text (UTF-8 aware)
 │   ├── encoder_decoder.py       — Base64 & URL encode/decode
 │   ├── subnet_calculator.py     — IP subnet calculator
 │   └── diff_tool.py             — Text/file difference analyzer
@@ -56,12 +56,18 @@ CipherShield/
 │
 ├── Documentation/               ← Project docs & reports
 │   ├── README.md                — Detailed project documentation
+│   ├── audit_report.md          — Maintenance & audit report
+│   ├── test_results.md          — Browser test results
 │   ├── project_report.txt       — Academic project report
 │   └── project_technologies.md  — Technology stack details
 │
 ├── Data/                        ← Data files
 │   └── common_passwords.txt     — Common password wordlist
 │
+├── tests/                       ← Automated unit tests (50 tests)
+│   └── test_*.py                — Per-tool test modules
+│
+├── run_tests.py                 ← Unified test runner
 ├── LICENSE                      ← MIT License
 └── README.md                    ← This file
 ```

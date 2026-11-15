@@ -22,7 +22,7 @@ COMMON_PASSWORDS_FILE = os.path.join(BASE_DIR, "Data", "common_passwords.txt")
 def load_common_passwords():
     """Load a list of common passwords from file."""
     try:
-        with open(COMMON_PASSWORDS_FILE, "r") as f:
+        with open(COMMON_PASSWORDS_FILE, "r", encoding="utf-8", errors="ignore") as f:
             return set(line.strip().lower() for line in f if line.strip())
     except FileNotFoundError:
         return set()
@@ -37,9 +37,9 @@ def calculate_entropy(password):
         pool += 26
     if re.search(r"\d", password):
         pool += 10
-    if re.search(r"[!@#$%^&*()_+\-=\[\]{};':\"\\|,.<>\/?`~]", password):
+    if re.search(r"[^a-zA-Z0-9]", password):
         pool += 32
-    if pool == 0:
+    if pool == 0 or len(password) == 0:
         return 0
     entropy = len(password) * math.log2(pool)
     return round(entropy, 2)
@@ -73,7 +73,7 @@ def check_password_strength(password):
     has_lower = bool(re.search(r"[a-z]", password))
     has_upper = bool(re.search(r"[A-Z]", password))
     has_digit = bool(re.search(r"\d", password))
-    has_symbol = bool(re.search(r"[!@#$%^&*()_+\-=\[\]{};':\"\\|,.<>\/?`~]", password))
+    has_symbol = bool(re.search(r"[^a-zA-Z0-9]", password))
 
     if not has_lower:
         suggestions.append("❌ Add lowercase letters (a-z).")
@@ -94,6 +94,10 @@ def check_password_strength(password):
         suggestions.append("❌ Add special symbols (!@#$%^&*).")
     else:
         score += 2
+
+    # --- Short Password Cap ---
+    if length < 6:
+        score = min(score, 2)
 
     # --- Common Password Check ---
     if password.lower() in common_passwords:

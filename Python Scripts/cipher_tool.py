@@ -19,10 +19,9 @@ try:
     from Crypto.Cipher import AES, DES, PKCS1_OAEP
     from Crypto.PublicKey import RSA
     from Crypto.Util.Padding import pad, unpad
+    HAS_PYCRYPTODOME = True
 except ImportError:
-    print("  ❌ 'pycryptodome' library is required for AES, DES, and RSA.")
-    print("  Please install it by running: pip install pycryptodome")
-    sys.exit(1)
+    HAS_PYCRYPTODOME = False
 
 
 def caesar_encrypt(text, shift):
@@ -92,6 +91,8 @@ def brute_force_caesar(ciphertext):
 
 
 def aes_encrypt(text, key_string):
+    if not HAS_PYCRYPTODOME:
+        raise RuntimeError("'pycryptodome' library is required for AES. Install via: pip install pycryptodome")
     key = hashlib.sha256(key_string.encode()).digest()
     cipher = AES.new(key, AES.MODE_CBC)
     ct_bytes = cipher.encrypt(pad(text.encode(), AES.block_size))
@@ -101,6 +102,8 @@ def aes_encrypt(text, key_string):
 
 
 def aes_decrypt(ciphertext, key_string):
+    if not HAS_PYCRYPTODOME:
+        return "Error: 'pycryptodome' library is required for AES. Install via: pip install pycryptodome"
     try:
         iv_b64, ct_b64 = ciphertext.split(":")
         iv = base64.b64decode(iv_b64)
@@ -114,6 +117,8 @@ def aes_decrypt(ciphertext, key_string):
 
 
 def des_encrypt(text, key_string):
+    if not HAS_PYCRYPTODOME:
+        raise RuntimeError("'pycryptodome' library is required for DES. Install via: pip install pycryptodome")
     key = hashlib.md5(key_string.encode()).digest()[:8]
     cipher = DES.new(key, DES.MODE_CBC)
     ct_bytes = cipher.encrypt(pad(text.encode(), DES.block_size))
@@ -123,6 +128,8 @@ def des_encrypt(text, key_string):
 
 
 def des_decrypt(ciphertext, key_string):
+    if not HAS_PYCRYPTODOME:
+        return "Error: 'pycryptodome' library is required for DES. Install via: pip install pycryptodome"
     try:
         iv_b64, ct_b64 = ciphertext.split(":")
         iv = base64.b64decode(iv_b64)
@@ -136,6 +143,8 @@ def des_decrypt(ciphertext, key_string):
 
 
 def rsa_generate_keys():
+    if not HAS_PYCRYPTODOME:
+        raise RuntimeError("'pycryptodome' library is required for RSA. Install via: pip install pycryptodome")
     key = RSA.generate(2048)
     private_key = key.export_key()
     public_key = key.publickey().export_key()
@@ -143,6 +152,8 @@ def rsa_generate_keys():
 
 
 def rsa_encrypt(text, public_key_string):
+    if not HAS_PYCRYPTODOME:
+        return "Error: 'pycryptodome' library is required for RSA. Install via: pip install pycryptodome"
     try:
         recipient_key = RSA.import_key(public_key_string)
         cipher_rsa = PKCS1_OAEP.new(recipient_key)
@@ -153,6 +164,8 @@ def rsa_encrypt(text, public_key_string):
 
 
 def rsa_decrypt(ciphertext, private_key_string):
+    if not HAS_PYCRYPTODOME:
+        return "Error: 'pycryptodome' library is required for RSA. Install via: pip install pycryptodome"
     try:
         private_key = RSA.import_key(private_key_string)
         cipher_rsa = PKCS1_OAEP.new(private_key)
@@ -230,6 +243,10 @@ if __name__ == "__main__":
                 print(f"\n  ✅ Decrypted: {decrypted}")
             except ValueError as e:
                 print(f"  ❌ Error: {e}")
+
+        elif choice in ["6", "7", "8", "9", "10", "11", "12"] and not HAS_PYCRYPTODOME:
+            print("\n  ❌ 'pycryptodome' library is required for AES, DES, and RSA.")
+            print("  Please install it by running: pip install pycryptodome\n")
 
         elif choice == "6":
             text = input("  Enter text to encrypt: ")

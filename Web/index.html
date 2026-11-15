@@ -271,15 +271,7 @@
         <label for="hash-compare-b">Hash B</label>
         <input type="text" id="hash-compare-b" placeholder="Paste second hash…" />
       </div>
-      <button class="btn btn-primary" id="hash-compare-btn" onclick="
-        const a = document.getElementById('hash-compare-a').value.trim().toLowerCase();
-        const b = document.getElementById('hash-compare-b').value.trim().toLowerCase();
-        const out = document.getElementById('hash-compare-output');
-        if (!a || !b) { out.textContent='⚠️ Enter both hashes.'; out.className='output-box error'; return; }
-        const match = a === b;
-        out.textContent = match ? '✅ MATCH — Hashes are identical. Data is the same.' : '❌ NO MATCH — Hashes differ. Data has changed.';
-        out.className = 'output-box ' + (match ? 'info' : 'error');
-      ">🔎 Compare</button>
+      <button class="btn btn-primary" id="hash-compare-btn">🔎 Compare</button>
       <div class="output-box" id="hash-compare-output" style="margin-top:16px;">Comparison result will appear here…</div>
     </div>
 

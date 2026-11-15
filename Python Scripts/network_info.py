@@ -58,37 +58,28 @@ def check_port(host, port, timeout=3):
         return False
 
 
-def ip_to_int(ip):
-    """Convert an IP address string to an integer."""
-    parts = ip.split(".")
-    return sum(int(part) << (8 * (3 - i)) for i, part in enumerate(parts))
+import ipaddress
 
 
 def cidr_info(cidr):
     """Parse CIDR notation and return subnet information."""
     try:
-        ip_part, prefix = cidr.split("/")
-        prefix = int(prefix)
-        if not (0 <= prefix <= 32):
-            raise ValueError("Prefix must be 0-32.")
-        
-        ip_int = ip_to_int(ip_part)
-        mask_int = (0xFFFFFFFF << (32 - prefix)) & 0xFFFFFFFF
-        network_int = ip_int & mask_int
-        broadcast_int = network_int | (~mask_int & 0xFFFFFFFF)
-        num_hosts = max(0, (1 << (32 - prefix)) - 2)
-        
-        def int_to_ip(n):
-            return ".".join(str((n >> (8 * i)) & 0xFF) for i in reversed(range(4)))
-        
+        cidr_str = cidr.strip()
+        if "/" not in cidr_str:
+            raise ValueError("CIDR notation must include a prefix length (e.g. 192.168.1.0/24)")
+        network = ipaddress.IPv4Network(cidr_str, strict=False)
+        num_hosts = max(0, network.num_addresses - 2) if network.prefixlen < 31 else 0
+        first_host = str(network.network_address + 1) if network.prefixlen < 31 else str(network.network_address)
+        last_host = str(network.broadcast_address - 1) if network.prefixlen < 31 else str(network.broadcast_address)
+
         return {
-            "network":    int_to_ip(network_int),
-            "broadcast":  int_to_ip(broadcast_int),
-            "subnet_mask": int_to_ip(mask_int),
-            "first_host": int_to_ip(network_int + 1) if prefix < 32 else int_to_ip(network_int),
-            "last_host":  int_to_ip(broadcast_int - 1) if prefix < 32 else int_to_ip(broadcast_int),
+            "network":     str(network.network_address),
+            "broadcast":   str(network.broadcast_address),
+            "subnet_mask": str(network.netmask),
+            "first_host":  first_host,
+            "last_host":   last_host,
             "total_hosts": num_hosts,
-            "prefix": prefix,
+            "prefix":      network.prefixlen,
         }
     except Exception as e:
         raise ValueError(f"Invalid CIDR: {e}")
