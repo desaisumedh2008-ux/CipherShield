@@ -238,7 +238,7 @@ if __name__ == "__main__":
             try:
                 secret = decode_image(inp_path)
                 if secret is not None:
-                    print(f"\n  🔓 Secret Message Discovered:\n  \"{secret}\"\n")
+                    print("\n  🔓 Secret message discovered. Keep it private and avoid sharing this output.\n")
                 else:
                     print("\n  ℹ️ No hidden message detected or invalid encoding header.\n")
             except Exception as e:

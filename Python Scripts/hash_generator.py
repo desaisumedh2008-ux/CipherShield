@@ -212,7 +212,6 @@ if __name__ == "__main__":
                 print(f"\n  ✅ CRACKED!")
                 print(f"  Algorithm : {algo.upper()}")
                 print(f"  Hash      : {target}")
-                print(f"  Plaintext : {result}")
                 print()
             elif error:
                 print(f"\n  ❌ {error}")

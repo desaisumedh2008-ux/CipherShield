@@ -152,11 +152,7 @@ if __name__ == "__main__":
         elif res["pwned"]:
             print(f"\n  🚨 ALERT: Compromised Password!")
             print(f"  This password has appeared in {res['count']:,} data breaches.")
-            print(f"  SHA-1: {res['sha1']}")
-            print(f"  Transmitted Prefix: {res['prefix']}***** (35 chars checked locally)")
             print(f"  Recommendation: NEVER use this password on any account!")
         else:
             print(f"\n  ✅ GOOD NEWS: No breaches detected!")
             print(f"  This password was not found in known HIBP breach databases.")
-            print(f"  SHA-1: {res['sha1']}")
-            print(f"  Prefix queried: {res['prefix']}*****")

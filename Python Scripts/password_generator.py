@@ -74,7 +74,7 @@ if __name__ == "__main__":
             break
         elif choice == "1":
             pwd = generate_password()
-            print(f"\n  [+] Generated Password: {pwd}")
+            print("\n  [+] Generated password. It is kept private.")
         elif choice == "2":
             try:
                 length = int(input("  Length (min 4): "))
@@ -89,7 +89,7 @@ if __name__ == "__main__":
 
                 try:
                     pwd = generate_password(length, upper, lower, digits, symbols)
-                    print(f"\n  [+] Generated Password: {pwd}")
+                    print("\n  [+] Generated password. It is kept private.")
                 except ValueError as e:
                     print(f"\n  [!] Error: {e}")
             except ValueError:

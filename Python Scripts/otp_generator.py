@@ -148,7 +148,7 @@ def display_menu():
 
 if __name__ == "__main__":
     current_secret = generate_secret()
-    print(f"\n  ℹ️  Generated session secret: {current_secret}")
+    print("\n  ℹ️  Generated a session secret. It remains private.")
 
     while True:
         display_menu()
@@ -160,12 +160,10 @@ if __name__ == "__main__":
 
         elif choice == "1":
             current_secret = generate_secret()
-            uri = get_provisioning_uri(current_secret)
-            print(f"\n  ✅ New Secret Generated: {current_secret}")
-            print(f"  🔗 Provisioning URI: {uri}")
+            print("\n  ✅ New secret generated and kept private.")
 
         elif choice == "2":
-            sec = input(f"  Enter secret (press Enter for current: {current_secret[:8]}...): ").strip()
+            sec = input("  Enter secret (press Enter for current session secret): ").strip()
             secret_to_use = sec if sec else current_secret
             try:
                 code = totp(secret_to_use)
@@ -189,7 +187,7 @@ if __name__ == "__main__":
                 print(f"\n  ❌ Error: {e}")
 
         elif choice == "4":
-            sec = input(f"  Enter secret (press Enter for current: {current_secret[:8]}...): ").strip()
+            sec = input("  Enter secret (press Enter for current session secret): ").strip()
             secret_to_use = sec if sec else current_secret
             counter_str = input("  Enter counter (integer >= 0): ").strip()
             try:
@@ -203,8 +201,8 @@ if __name__ == "__main__":
             sec = input(f"  Enter secret (press Enter for current): ").strip()
             secret_to_use = sec if sec else current_secret
             account = input("  Enter account identifier (default user@ciphershield): ").strip() or "user@ciphershield"
-            uri = get_provisioning_uri(secret_to_use, account_name=account)
-            print(f"\n  🔗 Provisioning URI (paste into QR generator):\n  {uri}\n")
+            get_provisioning_uri(secret_to_use, account_name=account)
+            print("\n  🔗 Provisioning URI generated and kept private.\n")
 
         else:
             print("\n  ❌ Invalid option. Please select 0–5.")

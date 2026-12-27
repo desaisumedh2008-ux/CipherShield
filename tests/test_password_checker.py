@@ -5,12 +5,19 @@ Tests for password_checker.py
 import unittest
 import sys
 import os
+from contextlib import redirect_stdout
+from io import StringIO
 
 # Add Python Scripts directory to path
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(BASE_DIR, "Python Scripts"))
 
-from password_checker import calculate_entropy, check_password_strength, load_common_passwords
+from password_checker import (
+    calculate_entropy,
+    check_password_strength,
+    load_common_passwords,
+    print_report,
+)
 
 
 class TestPasswordChecker(unittest.TestCase):
@@ -68,6 +75,14 @@ class TestPasswordChecker(unittest.TestCase):
         ]
         for key in required_keys:
             self.assertIn(key, result)
+
+    def test_report_does_not_print_password(self):
+        password = "UniqueTestPassword!123"
+        result = check_password_strength(password)
+        output = StringIO()
+        with redirect_stdout(output):
+            print_report(result)
+        self.assertNotIn(password, output.getvalue())
 
 
 if __name__ == "__main__":

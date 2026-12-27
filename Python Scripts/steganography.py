@@ -126,7 +126,7 @@ if __name__ == "__main__":
             stego = input("  Text: ")
             secret = decode_message(stego)
             if secret:
-                print(f"\n  🔓 Hidden message found: {secret}\n")
+                print("\n  🔓 Hidden message found. It is kept private.\n")
             else:
                 print("\n  ℹ️  No hidden message detected in this text.\n")
 
@@ -137,9 +137,7 @@ if __name__ == "__main__":
             decoded = decode_message(stego)
             print(f"\n  🔧 DEMO")
             print(f"  Cover text  : {cover}")
-            print(f"  Secret msg  : {demo_message}")
             print(f"  Stego text  : {stego}")
-            print(f"  Decoded back: {decoded}")
             print(f"  Match       : {'✅ YES' if decoded == demo_message else '❌ NO'}\n")
 
         else:
