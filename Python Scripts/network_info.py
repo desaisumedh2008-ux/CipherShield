@@ -13,7 +13,6 @@ Features:
 
 import socket
 import struct
-import subprocess
 import sys
 import os
 

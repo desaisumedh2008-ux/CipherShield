@@ -29,7 +29,7 @@ The backend scripts (located in the `Python Scripts/` folder) mirror the functio
     *   **`password_checker.py`**: Analyzes password complexity using regex for pattern matching and `math.log2` for entropy calculation. Short passwords (< 6 chars) capped at score 2/10.
     *   **`password_generator.py`**: Generates cryptographically secure passwords via the `secrets` module with custom length and character constraints.
     *   **`breach_checker.py`**: Queries Have I Been Pwned database using the k-Anonymity model and `urllib.request`.
-    *   **`cipher_tool.py`**: Implements classical encryption algorithms (Caesar and Vigenère ciphers) and optionally supports AES, DES, and RSA via `pycryptodome`.
+    *   **`cipher_tool.py`**: Implements classical cipher demonstrations (Caesar and Vigenère) plus AES-GCM and RSA via optional `pycryptodome`; DES has been removed.
     *   **`hash_generator.py`**: Uses Python's `hashlib` for hash generation and `hmac.compare_digest` for constant-time hash verification. Includes dictionary-based hash cracking.
     *   **`network_info.py`**: Uses the `socket` module for DNS resolution and the `ipaddress` module for RFC-compliant CIDR/subnet calculations.
     *   **`port_scanner.py`**: Multithreaded TCP port scanner leveraging `socket` and `concurrent.futures.ThreadPoolExecutor`.

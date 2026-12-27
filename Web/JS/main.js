@@ -340,19 +340,131 @@ function vigenereOp(text, key, encrypt) {
   });
 }
 
+const AES_GCM_ITERATIONS = 600000;
+const AES_GCM_VERSION = 'v2';
+const AES_GCM_TAG_LENGTH = 16;
+const aesGcmEncoder = new TextEncoder();
+
+function bytesToBase64(bytes) {
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(value) {
+  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) {
+    throw new Error('Invalid base64 data');
+  }
+  const binary = atob(value);
+  return Uint8Array.from(binary, character => character.charCodeAt(0));
+}
+
+async function deriveAesGcmKey(passphrase, salt, usage) {
+  const material = await crypto.subtle.importKey(
+    'raw',
+    aesGcmEncoder.encode(passphrase),
+    'PBKDF2',
+    false,
+    ['deriveKey']
+  );
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: AES_GCM_ITERATIONS, hash: 'SHA-256' },
+    material,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    [usage]
+  );
+}
+
+async function aesGcmEncrypt(plaintext, passphrase) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const nonce = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveAesGcmKey(passphrase, salt, 'encrypt');
+  const encryptedAndTag = new Uint8Array(await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: nonce, additionalData: aesGcmEncoder.encode(AES_GCM_VERSION), tagLength: 128 },
+    key,
+    aesGcmEncoder.encode(plaintext)
+  ));
+  const ciphertext = encryptedAndTag.subarray(0, encryptedAndTag.length - AES_GCM_TAG_LENGTH);
+  const tag = encryptedAndTag.subarray(encryptedAndTag.length - AES_GCM_TAG_LENGTH);
+  return [
+    AES_GCM_VERSION,
+    bytesToBase64(salt),
+    bytesToBase64(nonce),
+    bytesToBase64(tag),
+    bytesToBase64(ciphertext)
+  ].join(':');
+}
+
+async function aesGcmDecrypt(payload, passphrase) {
+  const fields = payload.split(':');
+  if (fields.length !== 5 || fields[0] !== AES_GCM_VERSION) {
+    throw new Error('Unsupported AES-GCM ciphertext format');
+  }
+  const salt = base64ToBytes(fields[1]);
+  const nonce = base64ToBytes(fields[2]);
+  const tag = base64ToBytes(fields[3]);
+  const ciphertext = base64ToBytes(fields[4]);
+  if (salt.length !== 16 || nonce.length !== 12 || tag.length !== AES_GCM_TAG_LENGTH) {
+    throw new Error('Invalid AES-GCM parameters');
+  }
+
+  const key = await deriveAesGcmKey(passphrase, salt, 'decrypt');
+  const encryptedAndTag = new Uint8Array(ciphertext.length + tag.length);
+  encryptedAndTag.set(ciphertext);
+  encryptedAndTag.set(tag, ciphertext.length);
+  const plaintext = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: nonce, additionalData: aesGcmEncoder.encode(AES_GCM_VERSION), tagLength: 128 },
+    key,
+    encryptedAndTag
+  );
+  return new TextDecoder('utf-8', { fatal: true }).decode(plaintext);
+}
+
 function initCipherTool() {
   const runBtn  = document.getElementById('cipher-run-btn');
   const output  = document.getElementById('cipher-output');
   const copyBtn = document.getElementById('cipher-copy');
   const bfBtn   = document.getElementById('cipher-brute-btn');
+  const cipherText = document.getElementById('cipher-text');
+  const aesKeyInput = document.getElementById('cipher-aes-key');
   if (!runBtn) return;
 
-  function run() {
+  async function run() {
     const mode    = document.querySelector('input[name="cipher-mode"]:checked').value;
     const ctype   = document.querySelector('input[name="cipher-type"]:checked').value;
-    const text    = document.getElementById('cipher-text').value.trim();
+    const rawText = cipherText.value;
+    const text    = ctype === 'aes-gcm' ? rawText : rawText.trim();
     const shiftV  = parseInt(document.getElementById('cipher-shift').value, 10) || 3;
     const keyV    = document.getElementById('cipher-key').value.trim();
+
+    if (ctype === 'aes-gcm') {
+      if (!text.length) { setOutput(output, '⚠️ Please enter text or an AES-GCM payload.', 'error'); return; }
+      if (!aesKeyInput.value) { setOutput(output, '⚠️ Please enter an AES-GCM passphrase.', 'error'); return; }
+      if (!window.crypto?.subtle) {
+        setOutput(output, '❌ AES-GCM requires a browser with Web Crypto in a secure context (HTTPS or localhost).', 'error');
+        return;
+      }
+
+      runBtn.disabled = true;
+      runBtn.textContent = mode === 'encrypt' ? '⏳ Encrypting…' : '⏳ Decrypting…';
+      try {
+        const result = mode === 'encrypt'
+          ? await aesGcmEncrypt(text, aesKeyInput.value)
+          : await aesGcmDecrypt(text, aesKeyInput.value);
+        setOutput(output, (mode === 'encrypt' ? '🔐 AES-GCM encrypted payload' : '🔓 AES-GCM decrypted text') + ':\n\n' + result);
+      } catch {
+        setOutput(output, mode === 'decrypt'
+          ? '❌ Decryption failed. Check the passphrase and authenticated v2 payload.'
+          : '❌ AES-GCM encryption failed in this browser.', 'error');
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = '⚡ Run';
+      }
+      return;
+    }
 
     if (!text) { setOutput(output, '⚠️ Please enter some text.', 'error'); return; }
 
@@ -368,13 +480,22 @@ function initCipherTool() {
 
   // Real-time updates instead of just run button
   const inputs = [
-    document.getElementById('cipher-text'),
+    cipherText,
     document.getElementById('cipher-shift'),
     document.getElementById('cipher-key')
   ];
-  inputs.forEach(el => el.addEventListener('input', run));
+  inputs.forEach(el => el.addEventListener('input', () => {
+    if (document.querySelector('input[name="cipher-type"]:checked').value !== 'aes-gcm') run();
+  }));
+  runBtn.addEventListener('click', run);
 
-  document.querySelectorAll('input[name="cipher-mode"]').forEach(r => r.addEventListener('change', run));
+  document.querySelectorAll('input[name="cipher-mode"]').forEach(r => r.addEventListener('change', () => {
+    if (document.querySelector('input[name="cipher-type"]:checked').value === 'aes-gcm') {
+      setOutput(output, 'AES-GCM uses a versioned authenticated payload. Click Run to continue.');
+    } else {
+      run();
+    }
+  }));
 
   copyBtn.addEventListener('click', () => {
     const txt = output.textContent.split('\n\n')[1] || '';
@@ -394,11 +515,23 @@ function initCipherTool() {
   // Toggle fields based on cipher type
   document.querySelectorAll('input[name="cipher-type"]').forEach(r => {
     r.addEventListener('change', () => {
-      const isCaesar = r.value === 'caesar';
+      const selectedType = document.querySelector('input[name="cipher-type"]:checked').value;
+      const isCaesar = selectedType === 'caesar';
+      const isVigenere = selectedType === 'vigenere';
+      const isAesGcm = selectedType === 'aes-gcm';
       document.getElementById('shift-group').style.display = isCaesar ? 'block' : 'none';
-      document.getElementById('key-group').style.display   = isCaesar ? 'none'  : 'block';
+      document.getElementById('key-group').style.display   = isVigenere ? 'block' : 'none';
+      document.getElementById('aes-key-group').style.display = isAesGcm ? 'block' : 'none';
       bfBtn.style.display = isCaesar ? 'inline-flex' : 'none';
-      run();
+      runBtn.style.display = isAesGcm ? 'inline-flex' : 'none';
+      cipherText.placeholder = isAesGcm
+        ? 'Enter plaintext to encrypt or a v2 payload to decrypt…'
+        : 'Type here... (classical cipher results update in real-time)';
+      if (isAesGcm) {
+        setOutput(output, 'AES-GCM protects confidentiality and detects tampering. Click Run to encrypt or decrypt.');
+      } else {
+        run();
+      }
     });
   });
 }

@@ -6,19 +6,20 @@
 Supports:
   1. Caesar Cipher  — shifts each letter by a fixed number
   2. Vigenère Cipher — uses a keyword to shift letters
-  3. AES Cipher — Advanced Encryption Standard
-  4. DES Cipher — Data Encryption Standard
+  3. AES-GCM Cipher — authenticated encryption
+  4. DES — removed because it is insecure
   5. RSA Cipher — Rivest–Shamir–Adleman (Public-key)
 """
 
 import base64
+import binascii
 import hashlib
 import sys
 
 try:
-    from Crypto.Cipher import AES, DES, PKCS1_OAEP
-    from Crypto.PublicKey import RSA
-    from Crypto.Util.Padding import pad, unpad
+    # PyCryptodome is maintained and declared in requirements.txt; it uses the Crypto namespace.
+    from Crypto.Cipher import AES, PKCS1_OAEP  # nosec B413
+    from Crypto.PublicKey import RSA  # nosec B413
     HAS_PYCRYPTODOME = True
 except ImportError:
     HAS_PYCRYPTODOME = False
@@ -93,53 +94,37 @@ def brute_force_caesar(ciphertext):
 def aes_encrypt(text, key_string):
     if not HAS_PYCRYPTODOME:
         raise RuntimeError("'pycryptodome' library is required for AES. Install via: pip install pycryptodome")
-    key = hashlib.sha256(key_string.encode()).digest()
-    cipher = AES.new(key, AES.MODE_CBC)
-    ct_bytes = cipher.encrypt(pad(text.encode(), AES.block_size))
-    iv = base64.b64encode(cipher.iv).decode('utf-8')
-    ct = base64.b64encode(ct_bytes).decode('utf-8')
-    return iv + ":" + ct
+    salt = AES.get_random_bytes(16)
+    nonce = AES.get_random_bytes(12)
+    key = hashlib.pbkdf2_hmac("sha256", key_string.encode("utf-8"), salt, 600_000)
+    cipher = AES.new(key, AES.MODE_GCM, nonce=nonce)
+    cipher.update(b"v2")
+    ciphertext, tag = cipher.encrypt_and_digest(text.encode("utf-8"))
+    fields = (salt, nonce, tag, ciphertext)
+    encoded_fields = [base64.b64encode(field).decode("ascii") for field in fields]
+    return "v2:" + ":".join(encoded_fields)
 
 
 def aes_decrypt(ciphertext, key_string):
     if not HAS_PYCRYPTODOME:
         return "Error: 'pycryptodome' library is required for AES. Install via: pip install pycryptodome"
     try:
-        iv_b64, ct_b64 = ciphertext.split(":")
-        iv = base64.b64decode(iv_b64)
-        ct = base64.b64decode(ct_b64)
-        key = hashlib.sha256(key_string.encode()).digest()
-        cipher = AES.new(key, AES.MODE_CBC, iv)
-        pt = unpad(cipher.decrypt(ct), AES.block_size)
-        return pt.decode('utf-8')
-    except Exception as e:
-        return f"Error: {str(e)}"
-
-
-def des_encrypt(text, key_string):
-    if not HAS_PYCRYPTODOME:
-        raise RuntimeError("'pycryptodome' library is required for DES. Install via: pip install pycryptodome")
-    key = hashlib.md5(key_string.encode()).digest()[:8]
-    cipher = DES.new(key, DES.MODE_CBC)
-    ct_bytes = cipher.encrypt(pad(text.encode(), DES.block_size))
-    iv = base64.b64encode(cipher.iv).decode('utf-8')
-    ct = base64.b64encode(ct_bytes).decode('utf-8')
-    return iv + ":" + ct
-
-
-def des_decrypt(ciphertext, key_string):
-    if not HAS_PYCRYPTODOME:
-        return "Error: 'pycryptodome' library is required for DES. Install via: pip install pycryptodome"
-    try:
-        iv_b64, ct_b64 = ciphertext.split(":")
-        iv = base64.b64decode(iv_b64)
-        ct = base64.b64decode(ct_b64)
-        key = hashlib.md5(key_string.encode()).digest()[:8]
-        cipher = DES.new(key, DES.MODE_CBC, iv)
-        pt = unpad(cipher.decrypt(ct), DES.block_size)
-        return pt.decode('utf-8')
-    except Exception as e:
-        return f"Error: {str(e)}"
+        version, salt_b64, nonce_b64, tag_b64, ciphertext_b64 = ciphertext.split(":")
+        if version != "v2":
+            raise ValueError("Unsupported ciphertext version")
+        salt, nonce, tag, encrypted = (
+            base64.b64decode(field, validate=True)
+            for field in (salt_b64, nonce_b64, tag_b64, ciphertext_b64)
+        )
+        if len(salt) != 16 or len(nonce) != 12 or len(tag) != 16:
+            raise ValueError("Invalid AES-GCM parameters")
+        key = hashlib.pbkdf2_hmac("sha256", key_string.encode("utf-8"), salt, 600_000)
+        cipher = AES.new(key, AES.MODE_GCM, nonce=nonce)
+        cipher.update(b"v2")
+        plaintext = cipher.decrypt_and_verify(encrypted, tag)
+        return plaintext.decode("utf-8")
+    except (ValueError, TypeError, UnicodeDecodeError, binascii.Error):
+        return "Error: AES decryption failed; ciphertext or password is invalid."
 
 
 def rsa_generate_keys():
@@ -184,10 +169,10 @@ def display_menu():
     print("  [3] Caesar Cipher — Brute Force")
     print("  [4] Vigenère Cipher — Encrypt")
     print("  [5] Vigenère Cipher — Decrypt")
-    print("  [6] AES Cipher — Encrypt")
-    print("  [7] AES Cipher — Decrypt")
-    print("  [8] DES Cipher — Encrypt")
-    print("  [9] DES Cipher — Decrypt")
+    print("  [6] AES-GCM Cipher — Encrypt")
+    print("  [7] AES-GCM Cipher — Decrypt")
+    print("  [8] DES Cipher — Removed (insecure)")
+    print("  [9] DES Cipher — Removed (insecure)")
     print("  [10] RSA Cipher — Generate Keys")
     print("  [11] RSA Cipher — Encrypt")
     print("  [12] RSA Cipher — Decrypt")
@@ -244,8 +229,8 @@ if __name__ == "__main__":
             except ValueError as e:
                 print(f"  ❌ Error: {e}")
 
-        elif choice in ["6", "7", "8", "9", "10", "11", "12"] and not HAS_PYCRYPTODOME:
-            print("\n  ❌ 'pycryptodome' library is required for AES, DES, and RSA.")
+        elif choice in ["6", "7", "10", "11", "12"] and not HAS_PYCRYPTODOME:
+            print("\n  ❌ 'pycryptodome' library is required for AES and RSA.")
             print("  Please install it by running: pip install pycryptodome\n")
 
         elif choice == "6":
@@ -255,7 +240,7 @@ if __name__ == "__main__":
             print(f"\n  ✅ Encrypted (AES): {encrypted}")
 
         elif choice == "7":
-            text = input("  Enter ciphertext (IV:Data) to decrypt: ")
+            text = input("  Enter v2 AES-GCM ciphertext to decrypt: ")
             key = input("  Enter password/key: ")
             decrypted = aes_decrypt(text, key)
             if decrypted.startswith("Error:"):
@@ -263,20 +248,8 @@ if __name__ == "__main__":
             else:
                 print(f"\n  ✅ Decrypted: {decrypted}")
 
-        elif choice == "8":
-            text = input("  Enter text to encrypt: ")
-            key = input("  Enter password/key: ")
-            encrypted = des_encrypt(text, key)
-            print(f"\n  ✅ Encrypted (DES): {encrypted}")
-
-        elif choice == "9":
-            text = input("  Enter ciphertext (IV:Data) to decrypt: ")
-            key = input("  Enter password/key: ")
-            decrypted = des_decrypt(text, key)
-            if decrypted.startswith("Error:"):
-                print(f"  ❌ {decrypted}")
-            else:
-                print(f"\n  ✅ Decrypted: {decrypted}")
+        elif choice in ["8", "9"]:
+            print("\n  ❌ DES has been removed because it is insecure. Use AES-GCM instead.\n")
 
         elif choice == "10":
             print("  Generating RSA-2048 keys... please wait.")

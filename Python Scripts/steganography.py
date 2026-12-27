@@ -132,15 +132,15 @@ if __name__ == "__main__":
 
         elif choice == "3":
             cover  = "This is a perfectly normal message that reveals nothing."
-            secret = "SUMEDH_SECRET_2024"
-            stego  = encode_message(cover, secret)
+            demo_message = "Example hidden message"
+            stego  = encode_message(cover, demo_message)
             decoded = decode_message(stego)
             print(f"\n  🔧 DEMO")
             print(f"  Cover text  : {cover}")
-            print(f"  Secret msg  : {secret}")
+            print(f"  Secret msg  : {demo_message}")
             print(f"  Stego text  : {stego}")
             print(f"  Decoded back: {decoded}")
-            print(f"  Match       : {'✅ YES' if decoded == secret else '❌ NO'}\n")
+            print(f"  Match       : {'✅ YES' if decoded == demo_message else '❌ NO'}\n")
 
         else:
             print("  ❌ Invalid option. Please choose 0–3.")

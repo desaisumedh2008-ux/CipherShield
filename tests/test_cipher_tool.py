@@ -2,9 +2,10 @@
 Tests for cipher_tool.py
 """
 
-import unittest
-import sys
+import base64
 import os
+import sys
+import unittest
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(BASE_DIR, "Python Scripts"))
@@ -65,9 +66,35 @@ class TestCipherTool(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 cipher_tool.aes_encrypt("test", "key")
             with self.assertRaises(RuntimeError):
-                cipher_tool.des_encrypt("test", "key")
-            with self.assertRaises(RuntimeError):
                 cipher_tool.rsa_generate_keys()
+
+    @unittest.skipUnless(HAS_PYCRYPTODOME, "pycryptodome is required")
+    def test_aes_gcm_roundtrip_and_randomized_salt(self):
+        first = cipher_tool.aes_encrypt("sensitive text", "correct horse")
+        second = cipher_tool.aes_encrypt("sensitive text", "correct horse")
+
+        self.assertTrue(first.startswith("v2:"))
+        self.assertNotEqual(first, second)
+        self.assertEqual(cipher_tool.aes_decrypt(first, "correct horse"), "sensitive text")
+
+    @unittest.skipUnless(HAS_PYCRYPTODOME, "pycryptodome is required")
+    def test_aes_gcm_rejects_wrong_password_and_tampering(self):
+        encrypted = cipher_tool.aes_encrypt("sensitive text", "correct horse")
+        fields = encrypted.split(":")
+        tag = bytearray(base64.b64decode(fields[3]))
+        tag[0] ^= 1
+        fields[3] = base64.b64encode(tag).decode("ascii")
+
+        self.assertTrue(cipher_tool.aes_decrypt(encrypted, "wrong password").startswith("Error:"))
+        self.assertTrue(cipher_tool.aes_decrypt(":".join(fields), "correct horse").startswith("Error:"))
+
+    @unittest.skipUnless(HAS_PYCRYPTODOME, "pycryptodome is required")
+    def test_aes_decrypt_rejects_legacy_cbc_ciphertext(self):
+        self.assertTrue(cipher_tool.aes_decrypt("old-iv:old-ciphertext", "password").startswith("Error:"))
+
+    def test_des_encryption_is_removed(self):
+        self.assertFalse(hasattr(cipher_tool, "des_encrypt"))
+        self.assertFalse(hasattr(cipher_tool, "des_decrypt"))
 
 
 if __name__ == "__main__":

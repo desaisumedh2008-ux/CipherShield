@@ -26,7 +26,8 @@ USER_AGENT = "CipherShield-Cybersecurity-Toolkit"
 
 def sha1_hash(text):
     """Compute SHA-1 hash of string in uppercase hex."""
-    return hashlib.sha1(text.encode("utf-8")).hexdigest().upper()
+    # HIBP's k-anonymity API requires SHA-1; it is not used for password storage.
+    return hashlib.sha1(text.encode("utf-8")).hexdigest().upper()  # nosec
 
 
 def split_hash(sha1_hex):
@@ -93,7 +94,8 @@ def check_password_breach(password, timeout=10):
     )
 
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as response:
+        # The URL is built from the fixed HTTPS HIBP endpoint above.
+        with urllib.request.urlopen(req, timeout=timeout) as response:  # nosec B310
             text = response.read().decode("utf-8", errors="replace")
             count = parse_range_response(text, suffix)
             return {

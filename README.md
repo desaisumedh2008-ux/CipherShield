@@ -8,7 +8,7 @@
 
 > Built for learning, exploration, and real-world security analysis. Zero backend. 100% privacy.
 
-🔗 **Live Demo:** [https://yourusername.github.io/CipherShield/Web/](https://yourusername.github.io/CipherShield/Web/)
+🔗 **Live Demo:** [https://desaisumedh2008-ux.github.io/CipherShield/Web/](https://desaisumedh2008-ux.github.io/CipherShield/Web/)
 
 ---
 
@@ -19,7 +19,7 @@
 | 🔐 | **Password Analyzer** | Real-time entropy calculation, pattern detection & strength scoring |
 | 🔑 | **Password Generator** | Cryptographically secure password generation with custom constraints |
 | 🔍 | **Breach Checker (HIBP)** | Check if password has been compromised via privacy-safe k-anonymity API |
-| 🔒 | **Cipher Tool** | Caesar, Vigenère, and optional AES/DES/RSA encryption |
+| 🔒 | **Cipher Tool** | Browser AES-GCM plus classical cipher demos; Python CLI AES-GCM and RSA (DES removed) |
 | #️⃣ | **Hash Generator & Cracker** | Generate MD5, SHA-1, SHA-256, SHA-512 hashes & dictionary-attack cracker |
 | 🌐 | **Network Info** | DNS lookup (Google DoH), reverse DNS, and CIDR subnet calculator |
 | 🔎 | **Port Scanner** | Multithreaded TCP port scanner to probe active network services |
@@ -47,7 +47,7 @@ CipherShield/
 │   ├── password_checker.py      — Analyze password strength + entropy
 │   ├── password_generator.py    — Generate secure passwords
 │   ├── breach_checker.py        — Check password breaches via HIBP k-anonymity
-│   ├── cipher_tool.py           — Caesar, Vigenère, AES, DES & RSA
+│   ├── cipher_tool.py           — Caesar, Vigenère, AES-GCM & RSA (optional pycryptodome)
 │   ├── hash_generator.py        — MD5 / SHA hashing + cracking
 │   ├── network_info.py          — DNS resolve, CIDR, port check
 │   ├── port_scanner.py          — Multithreaded TCP port scanner

@@ -22,7 +22,7 @@ CipherShield/
 │   ├── password_checker.py      — Analyze password strength + entropy
 │   ├── password_generator.py    — Generate secure passwords
 │   ├── breach_checker.py        — Check password breaches via HIBP k-anonymity
-│   ├── cipher_tool.py           — Caesar, Vigenère, AES, DES & RSA ciphers
+│   ├── cipher_tool.py           — Caesar, Vigenère, AES-GCM & RSA ciphers (optional pycryptodome)
 │   ├── hash_generator.py        — MD5 / SHA hash generation & cracking
 │   ├── network_info.py          — DNS resolve, CIDR, port check
 │   ├── port_scanner.py          — Multithreaded TCP port scanner
@@ -95,7 +95,7 @@ CipherShield/
 ### 4. 🔒 Cipher Tool (`cipher_tool.py`)
 - **Caesar Cipher** — classic letter-shift encryption
 - **Vigenère Cipher** — keyword-based polyalphabetic cipher
-- **AES / DES / RSA** — advanced ciphers (optional `pycryptodome` dependency)
+- **AES-GCM / RSA** — authenticated and public-key encryption (optional `pycryptodome` dependency for the Python CLI); DES has been removed
 - **Brute-force mode** — tries all 25 Caesar shifts
 
 ### 5. #️⃣ Hash Generator (`hash_generator.py`)
@@ -174,7 +174,7 @@ python subnet_calculator.py
 python diff_tool.py
 ```
 
-> **Requirements:** Python 3.8+. Core tools use Python standard library only. Optional libraries: `pycryptodome` (for AES/DES/RSA) and `Pillow` (for Image Steganography).
+> **Requirements:** Python 3.8+. Core tools use Python standard library only. Optional libraries: `pycryptodome` (for AES-GCM/RSA in the Python CLI) and `Pillow` (for Image Steganography). The browser AES-GCM tool uses the Web Crypto API.
 
 ### Run Tests
 ```bash

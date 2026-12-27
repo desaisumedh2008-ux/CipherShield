@@ -179,7 +179,7 @@
         <div class="card-icon green">🔒</div>
         <div>
           <div class="card-title">Cipher Tool</div>
-          <div class="card-desc">Caesar & Vigenère cipher — encrypt, decrypt, or brute-force</div>
+          <div class="card-desc">AES-GCM authenticated encryption, plus classical ciphers for learning</div>
         </div>
       </div>
 
@@ -194,6 +194,9 @@
               </label>
               <label class="radio-option">
                 <input type="radio" name="cipher-type" value="vigenere" id="cipher-type-vigenere" /> Vigenère
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="cipher-type" value="aes-gcm" id="cipher-type-aes-gcm" /> AES-GCM
               </label>
             </div>
           </div>
@@ -223,10 +226,16 @@
             <input type="text" id="cipher-key" placeholder="Enter keyword (letters only)…" />
           </div>
 
+          <div class="form-group" id="aes-key-group" style="display:none;">
+            <label for="cipher-aes-key">AES-GCM Passphrase</label>
+            <input type="password" id="cipher-aes-key" autocomplete="new-password" placeholder="Use a strong, unique passphrase…" />
+            <small>Encrypted locally with AES-GCM. Use the same passphrase to decrypt; it is not recoverable.</small>
+          </div>
+
           <!-- Text -->
           <div class="form-group">
             <label for="cipher-text">Text</label>
-            <textarea id="cipher-text" placeholder="Type here... (results encrypt in real-time!)" style="min-height: 120px;"></textarea>
+            <textarea id="cipher-text" placeholder="Type here... (classical cipher results update in real-time)" style="min-height: 120px;"></textarea>
           </div>
           
           <div class="btn-group" id="cipher-btn-group">
